@@ -4,6 +4,7 @@ import {
   computeStats,
   currentWinStreak,
   formatRoi,
+  formatSv,
   MIN_ROI_BETS,
 } from "./utils";
 
@@ -212,7 +213,7 @@ export function highestWonOddsList(sheets: ToplistSheet[]): TopListEntry[] {
         href: profileHref(r.owner),
         owner: r.owner,
         ownerAvatar: r.avatar,
-        display: r.odds.toLocaleString("sv-SE", {
+        display: formatSv(r.odds, {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         }),

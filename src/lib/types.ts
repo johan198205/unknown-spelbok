@@ -234,6 +234,7 @@ export type Database = {
           bookmaker_id: string | null
           fixture_id: number | null
           id: string
+          is_push: boolean
           league: string | null
           league_id: number | null
           league_logo: string | null
@@ -262,6 +263,7 @@ export type Database = {
           bookmaker_id?: string | null
           fixture_id?: number | null
           id?: string
+          is_push?: boolean
           league?: string | null
           league_id?: number | null
           league_logo?: string | null
@@ -290,6 +292,7 @@ export type Database = {
           bookmaker_id?: string | null
           fixture_id?: number | null
           id?: string
+          is_push?: boolean
           league?: string | null
           league_id?: number | null
           league_logo?: string | null

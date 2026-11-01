@@ -2,13 +2,16 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost" | "danger";
+  /** accent = grön, bara för de viktigaste CTA:erna. */
+  variant?: "primary" | "accent" | "secondary" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
 };
 
 const variants = {
   primary:
     "bg-cta text-cta-ink hover:brightness-110 border-transparent font-bold",
+  accent:
+    "bg-cta-accent text-cta-accent-ink hover:bg-cta-accent-hover border-transparent font-bold",
   secondary:
     "bg-panel border-line text-text hover:border-[#4a4c57] font-semibold",
   ghost:
@@ -65,6 +68,7 @@ export function ButtonLink({
         variants[variant || "primary"],
         sizes[size || "md"],
         variant === "primary" && "hover:text-cta-ink",
+        variant === "accent" && "hover:text-cta-accent-ink",
         variant === "secondary" && "hover:text-text",
         variant === "ghost" && "hover:text-text",
         variant === "danger" && "hover:text-loss",

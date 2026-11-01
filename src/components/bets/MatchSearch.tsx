@@ -14,7 +14,7 @@ import {
   stockholmDayBounds,
   stockholmYmd,
 } from "@/lib/stockholm";
-import { cn } from "@/lib/utils";
+import { cn, openDatePicker } from "@/lib/utils";
 import { useT } from "@/components/TextsProvider";
 import type { TextKey, TFunction } from "@/lib/texts";
 
@@ -369,6 +369,7 @@ export function MatchSearch({
               if (/^\d{4}-\d{2}-\d{2}$/.test(next)) setDay({ ymd: next });
               else setDay("all");
             }}
+            onClick={openDatePicker}
             className="absolute inset-0 cursor-pointer opacity-0"
             aria-label={t("betform.day.pickDate")}
           />
@@ -502,6 +503,7 @@ export function ManualMatchFilters({
               const next = e.target.value;
               if (/^\d{4}-\d{2}-\d{2}$/.test(next)) onYmdChange(next);
             }}
+            onClick={openDatePicker}
             className="absolute inset-0 cursor-pointer opacity-0"
             aria-label={t("betform.day.pickDate")}
           />

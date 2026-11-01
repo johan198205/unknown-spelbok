@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { PageBodyContent, PageIntro } from "@/components/content/PageIntro";
 import { Avatar } from "@/components/planket/Bits";
 import { AdSlot } from "@/components/ui/AdSlot";
@@ -16,6 +15,11 @@ import {
 import type { Bet } from "@/lib/types";
 import { StickySelfRank } from "@/components/pwa/StickySelfRank";
 import { TopListCard } from "@/components/topplista/TopListCard";
+import {
+  AboveRowLink,
+  OwnerLink,
+  ToplistRow,
+} from "@/components/topplista/ToplistRow";
 import {
   betCountList,
   compareByQualifiedRoi,
@@ -124,6 +128,7 @@ export default async function TopplistaPage() {
     selfIndex >= 0 ? { ...board[selfIndex], rank: selfIndex + 1 } : null;
 
   const medal = rankColor;
+  const rowAria = t("topplista.table.rowAria");
 
   // Inloggade får app-chromets <main> med px-4 runt sidan; utloggade har
   // ingen padding i den publika layouten och behöver egen sidmarginal.
@@ -156,26 +161,23 @@ export default async function TopplistaPage() {
         </div>
         {topBoard.length ? (
           topBoard.map((row, i) => (
-            <RowLink
+            <ToplistRow
               key={row.id}
               href={row.href}
+              ariaLabel={rowAria}
               className="grid grid-cols-[40px_1fr_80px_100px_100px] items-center gap-3 border-b border-[#2a2b33] px-5 py-3"
             >
               <span className={`font-display text-lg font-semibold ${medal(i)}`}>
                 {i + 1}
               </span>
               <div className="flex min-w-0 items-center gap-3">
-                <Link
-                  href={profileHref(row.owner)}
-                  aria-label={row.owner}
-                  className="relative z-[1] shrink-0 no-underline hover:no-underline"
-                >
+                <AboveRowLink href={profileHref(row.owner)} ariaLabel={row.owner}>
                   <Avatar username={row.owner} src={row.ownerAvatar} size={30} />
-                </Link>
+                </AboveRowLink>
                 <div className="min-w-0">
                   <div className="truncate font-semibold">{row.name}</div>
                   <div className="text-[12.5px] text-muted">
-                    <OwnerLink owner={row.owner} /> ·{" "}
+                    <OwnerLink href={profileHref(row.owner)}>{row.owner}</OwnerLink> ·{" "}
                     {t("topplista.table.hitrate", { hitrate: row.hitrate.toFixed(0) })}
                   </div>
                 </div>
@@ -195,7 +197,7 @@ export default async function TopplistaPage() {
               >
                 {formatMoney(row.netto)}
               </span>
-            </RowLink>
+            </ToplistRow>
           ))
         ) : (
           <EmptyState>
@@ -209,9 +211,10 @@ export default async function TopplistaPage() {
           topBoard.map((row, i) => {
             const isSelf = profile && row.userId === profile.id;
             return (
-              <RowLink
+              <ToplistRow
                 key={row.id}
                 href={row.href}
+                ariaLabel={rowAria}
                 className={`flex items-center gap-3 rounded-[12px] border px-3 py-3 ${
                   isSelf ? "border-win/40 bg-win/10" : "border-line bg-panel"
                 }`}
@@ -221,20 +224,14 @@ export default async function TopplistaPage() {
                 >
                   {i + 1}
                 </span>
-                <Link
-                  href={profileHref(row.owner)}
-                  aria-label={row.owner}
-                  className="relative z-[1] shrink-0 no-underline hover:no-underline"
-                >
+                <AboveRowLink href={profileHref(row.owner)} ariaLabel={row.owner}>
                   <Avatar username={row.owner} src={row.ownerAvatar} size={36} />
-                </Link>
+                </AboveRowLink>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold">
-                    <OwnerLink owner={row.owner} className="text-text" />
-                    {isSelf ? ` · ${t("topplista.mobile.you")}` : ""}
-                  </div>
+                  <div className="truncate font-semibold">{row.name}</div>
                   <div className="truncate text-[12px] text-muted">
-                    {row.name}
+                    <OwnerLink href={profileHref(row.owner)}>{row.owner}</OwnerLink>
+                    {isSelf ? ` · ${t("topplista.mobile.you")}` : ""}
                   </div>
                 </div>
                 <span
@@ -242,7 +239,7 @@ export default async function TopplistaPage() {
                 >
                   {formatMoney(row.netto)}
                 </span>
-              </RowLink>
+              </ToplistRow>
             );
           })
         ) : (
@@ -265,6 +262,7 @@ export default async function TopplistaPage() {
               subtitle={list.subtitle}
               entries={list.entries}
               empty={list.empty}
+              rowAria={rowAria}
             />
           ))}
         </div>
@@ -280,40 +278,5 @@ export default async function TopplistaPage() {
         />
       ) : null}
     </div>
-  );
-}
-
-/**
- * Hela raden länkar till spelboken via ett osynligt lager, så att spelarens
- * namn och avatar ovanpå kan länka till profilen (länkar får inte nästlas).
- * Rader utan slug (äldre spelböcker) renderas som vanliga block.
- */
-async function RowLink({
-  href,
-  className,
-  children,
-}: {
-  href: string | null;
-  className: string;
-  children: React.ReactNode;
-}) {
-  if (!href) return <div className={className}>{children}</div>;
-  const t = await getT();
-  return (
-    <div className={`relative ${className} transition-colors hover:bg-panel-2`}>
-      <Link href={href} aria-label={t("topplista.table.rowAria")} className="absolute inset-0" />
-      {children}
-    </div>
-  );
-}
-
-function OwnerLink({ owner, className }: { owner: string; className?: string }) {
-  return (
-    <Link
-      href={profileHref(owner)}
-      className={`relative z-[1] no-underline hover:underline ${className ?? "text-muted"}`}
-    >
-      {owner}
-    </Link>
   );
 }

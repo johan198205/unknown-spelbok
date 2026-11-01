@@ -164,7 +164,7 @@ export function BottomNav({ onAdd }: { onAdd: () => void }) {
             type="button"
             onClick={onAdd}
             aria-label={t("header.bottomNav.add")}
-            className="-mt-[26px] flex h-14 w-14 items-center justify-center rounded-full border-4 border-bg-soft bg-cta text-cta-ink shadow-[0_8px_22px_rgba(0,0,0,.45)]"
+            className="-mt-[26px] flex h-14 w-14 items-center justify-center rounded-full border-4 border-bg-soft bg-cta-accent text-cta-accent-ink shadow-[0_8px_22px_rgba(0,0,0,.45)]"
           >
             {/* SVG i stället för "+"-tecknet, som typsnittet placerar för lågt. */}
             <svg

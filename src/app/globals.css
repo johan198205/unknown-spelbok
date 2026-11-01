@@ -54,6 +54,16 @@
   --cta-ink: #ffffff;
   --accent: #9da2b3;
 
+  /*
+    Grön accent för de viktigaste CTA:erna — Logga in, Registrera, Lägg nytt
+    spel, Spara spel och plusknappen i mobilens meny. Övriga knappar är grå
+    (--cta). Något djupare än vinstgrönt så att knappen inte läses som ett
+    resultat.
+  */
+  --cta-accent: #3ecf78;
+  --cta-accent-hover: #55da8a;
+  --cta-accent-ink: #04130a;
+
   /* Accents — App.dc.html constants */
   --win: #66e38a;
   --win-ink: #08140c;
@@ -70,13 +80,23 @@
   --loss-fill: rgba(255, 92, 108, 0.14);
   --loss-text: #ff8a96;
 
-  --cyan: #35d6f5;
-  --cyan-hover: #7fe7fa;
-  --cyan-soft: rgba(53, 214, 245, 0.15);
+  /*
+    Den gamla blå och cyan-färgen är borta ur designen. Tokenen finns kvar
+    (länkar, fokusramar, live-prickar och oläst-markeringar använder dem)
+    men pekar på gråskalan, så att inget blått finns kvar på sajten.
+  */
+  --cyan: #d3d6e0;
+  --cyan-hover: #ffffff;
+  --cyan-soft: rgba(211, 214, 224, 0.12);
 
-  --blue: #4c8dff;
-  --blue-hover: #7fb0ff;
-  --blue-soft: rgba(76, 141, 255, 0.14);
+  --blue: #d3d6e0;
+  --blue-hover: #ffffff;
+  --blue-soft: rgba(211, 214, 224, 0.12);
+
+  /* Push i rättningen — den enda ljusblå färgen, enligt kundens önskemål. */
+  --push: #8ec9ff;
+  --push-soft: rgba(142, 201, 255, 0.14);
+  --push-border: rgba(142, 201, 255, 0.45);
 
   --yellow: #ffd166;
   --yellow-soft: rgba(255, 209, 102, 0.16);
@@ -94,7 +114,7 @@
   /* Badge */
   --badge-pub-bg: rgba(102, 227, 138, 0.14);
   --badge-priv-bg: #26272e;
-  --badge-auto-bg: rgba(76, 141, 255, 0.14);
+  --badge-auto-bg: rgba(211, 214, 224, 0.12);
 
   /* Ad slot stripes */
   --ad-a: #16161b;
@@ -177,6 +197,9 @@
   --color-faint: var(--faint);
   --color-cta: var(--cta);
   --color-cta-ink: var(--cta-ink);
+  --color-cta-accent: var(--cta-accent);
+  --color-cta-accent-hover: var(--cta-accent-hover);
+  --color-cta-accent-ink: var(--cta-accent-ink);
   --color-accent: var(--accent);
   --color-bg-header: var(--bg-header);
   --color-win: var(--win);
@@ -185,6 +208,7 @@
   --color-loss-text: var(--loss-text);
   --color-cyan: var(--cyan);
   --color-blue: var(--blue);
+  --color-push: var(--push);
   --color-yellow: var(--yellow);
   --color-amber: var(--amber);
   --color-live: var(--live);
@@ -307,15 +331,15 @@
   0%,
   100% {
     background-image: linear-gradient(
-      rgba(53, 214, 245, 0),
-      rgba(53, 214, 245, 0)
+      rgba(211, 214, 224, 0),
+      rgba(211, 214, 224, 0)
     );
   }
   25%,
   60% {
     background-image: linear-gradient(
-      rgba(53, 214, 245, 0.14),
-      rgba(53, 214, 245, 0.14)
+      rgba(211, 214, 224, 0.1),
+      rgba(211, 214, 224, 0.1)
     );
   }
 }
@@ -346,7 +370,7 @@
 /*
   Base styles MUST live in @layer base so Tailwind utilities
   (text-text, text-muted, …) on <Link>/<a> win over defaults.
-  Bare content links stay #4C8DFF as in Spelbok.dc.html.
+  Bare content links are light grey (--blue), white on hover.
 */
 @layer base {
   html,
@@ -537,5 +561,73 @@
   select,
   textarea {
     font-size: 16px;
+  }
+}
+
+/*
+  Rullgardiner. Webbläsarens egen lista markerar valt alternativ i blått —
+  där det stöds (Chromium) ritas listan i stället i sajtens grå, med samma
+  hover och markering som övriga menyer. Andra webbläsare får sin vanliga
+  lista, men i mörkt läge.
+*/
+:root {
+  color-scheme: dark;
+}
+
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  select::picker-icon {
+    color: var(--faint);
+    transition: rotate 0.15s;
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  select::picker(select) {
+    margin-top: 6px;
+    padding: 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 11px;
+    background: var(--panel-elevated);
+    color: var(--text-soft);
+    box-shadow: var(--shadow-dropdown);
+  }
+
+  select option {
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  select option::checkmark {
+    display: none;
+  }
+
+  select option:hover,
+  select option:focus-visible {
+    background: var(--hover2);
+    color: var(--text);
+    outline: none;
+  }
+
+  select option:checked {
+    background: var(--panel-2);
+    color: var(--text);
+    font-weight: 600;
   }
 }

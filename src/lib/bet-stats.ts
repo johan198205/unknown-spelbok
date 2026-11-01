@@ -7,6 +7,7 @@ import {
   type BreakdownRow,
 } from "@/lib/breakdowns";
 import { stockholmDayBounds } from "@/lib/stockholm";
+import { formatSv } from "@/lib/utils";
 import { createT, type TextKey } from "@/lib/texts";
 
 const DEFAULT_T = createT({});
@@ -576,7 +577,7 @@ export function wageringLabel(bm: {
 }
 
 export function formatRoiPlain(value: number, digits = 1): string {
-  const body = value.toLocaleString("sv-SE", {
+  const body = formatSv(value, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -584,7 +585,7 @@ export function formatRoiPlain(value: number, digits = 1): string {
 }
 
 export function formatRoiStats(value: number): string {
-  return `${value.toLocaleString("sv-SE", {
+  return `${formatSv(value, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}%`;

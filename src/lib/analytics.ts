@@ -40,8 +40,8 @@ export type SettleOutcome = Extract<
 
 /**
  * Appens BetResult är bredare än utfallen GA4 vill se. Halva vinster och
- * förluster räknas till sin huvudriktning; 'push' finns i katalogen men
- * skrivs aldrig till databasen (UI:t sparar push som 'void').
+ * förluster räknas till sin huvudriktning. Push sparas som 'void' med
+ * bets.is_push — rättningskontrollerna spårar den via settleChoiceOutcome.
  */
 const SETTLE_OUTCOMES: Partial<Record<BetResult, SettleOutcome>> = {
   win: "win",

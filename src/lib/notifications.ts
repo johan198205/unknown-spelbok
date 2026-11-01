@@ -200,16 +200,16 @@ type TypeMeta = {
 };
 
 export const NOTIFICATION_META: Record<NotificationType, TypeMeta> = {
-  goal: { accent: "#35D6F5", icon: svgUrl(PATHS.ball, "#35D6F5") },
+  goal: { accent: "#D3D6E0", icon: svgUrl(PATHS.ball, "#D3D6E0") },
   settled_win: { accent: "#66E38A", icon: svgUrl(PATHS.check, "#66E38A") },
   settled_loss: { accent: "#FF5C6C", icon: svgUrl(PATHS.ticket, "#FF5C6C") },
   coupon: { accent: "#66E38A", icon: svgUrl(PATHS.ticket, "#66E38A") },
   competition: { accent: "#FFD166", icon: svgUrl(PATHS.trophy, "#FFD166") },
-  kickoff: { accent: "#35D6F5", icon: svgUrl(PATHS.clock, "#35D6F5") },
+  kickoff: { accent: "#D3D6E0", icon: svgUrl(PATHS.clock, "#D3D6E0") },
   popup: { accent: "#FFD166", icon: svgUrl(PATHS.megaphone, "#FFD166") },
   // En ryggning är ingen vinst — cyan, inte grönt. Grönt är reserverat
   // för utfall.
-  back: { accent: "#35D6F5", icon: svgUrl(PATHS.back, "#35D6F5") },
+  back: { accent: "#D3D6E0", icon: svgUrl(PATHS.back, "#D3D6E0") },
   reaction: { accent: "#FFD166", icon: svgUrl(PATHS.heart, "#FFD166") },
   post_report: { accent: "#FF5C6C", icon: svgUrl(PATHS.flag, "#FF5C6C") },
 };

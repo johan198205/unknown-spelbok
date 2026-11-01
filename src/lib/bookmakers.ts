@@ -173,7 +173,7 @@ export function ratingTitle(
   t: TFunction = DEFAULT_T
 ): string {
   const value = Math.max(0, Math.min(5, rating ?? 0));
-  const short = value.toFixed(1).replace(".", ",");
+  const short = value.toFixed(1);
   return t("spelbolag.card.ratingTitle", { rating: short });
 }
 
@@ -190,34 +190,6 @@ export const PAYMENT_MARKS: Record<string, string> = {
     "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%231E8E4E%22%3E%3Cpath%20d%3D%22M12%202%204%205v7c0%205%203.5%208.4%208%2010%204.5-1.6%208-5%208-10V5l-8-3z%22%2F%3E%3Cpath%20d%3D%22M10.6%2015.2%207%2011.6l1.6-1.6%202%202%204.8-4.8L17%208.8z%22%20fill%3D%22%23FFFFFF%22%2F%3E%3C%2Fsvg%3E",
 };
 
-export const BOOK_FILTER_PILLS = [
-  "Populära",
-  "Nya spelbolag",
-  "Bonus",
-  "Free bets",
-  "Snabba uttag",
-  "Med Swish",
-  "Livebetting",
-  "Odds boost",
-] as const;
-
-export type BookFilterPill = (typeof BOOK_FILTER_PILLS)[number];
-
-/**
- * Filtrens etiketter. Id:t ovan matchar spelbolagens taggar i databasen
- * och får inte ändras; bara det som visas är redigerbart.
- */
-export const BOOK_FILTER_LABEL: Record<BookFilterPill, TextKey> = {
-  Populära: "spelbolag.filter.popular",
-  "Nya spelbolag": "spelbolag.filter.new",
-  Bonus: "spelbolag.filter.bonus",
-  "Free bets": "spelbolag.filter.freeBets",
-  "Snabba uttag": "spelbolag.filter.fastPayout",
-  "Med Swish": "spelbolag.filter.swish",
-  Livebetting: "spelbolag.filter.live",
-  "Odds boost": "spelbolag.filter.oddsBoost",
-};
-
 export type BookSortOption = "Vårt betyg" | "Högst bonus";
 
 export const BOOK_SORT_LABEL: Record<BookSortOption, TextKey> = {
@@ -225,49 +197,3 @@ export const BOOK_SORT_LABEL: Record<BookSortOption, TextKey> = {
   "Högst bonus": "spelbolag.sort.bonus",
 };
 
-export function bookmakerMatchesFilter(
-  b: {
-    tags?: string[] | null;
-    bonus?: string | null;
-    bonus_value?: number | null;
-    bonus2_label?: string | null;
-    bonus2_value?: string | null;
-    payments?: string[] | null;
-    fast_payout?: boolean;
-  },
-  pill: string
-): boolean {
-  switch (pill) {
-    case "Free bets":
-      return (
-        bonus2Kind(b.bonus2_label) === "free-bets" &&
-        !!displayText(b.bonus2_value)
-      );
-    case "Odds boost":
-      return (
-        bonus2Kind(b.bonus2_label) === "odds-boost" &&
-        !!displayText(b.bonus2_value)
-      );
-    case "Med Swish":
-      return hasPayment(b.payments, "Swish");
-    case "Snabba uttag":
-      return !!b.fast_payout;
-    case "Bonus":
-      return !!formatBonusLine(b);
-    case "Populära":
-    case "Nya spelbolag":
-    case "Livebetting":
-      return (b.tags ?? []).includes(pill);
-    default:
-      return (b.tags ?? []).includes(pill);
-  }
-}
-
-/** Visa bara filter som motsvarar något kortet faktiskt visar. */
-export function availableBookFilters<T extends Parameters<typeof bookmakerMatchesFilter>[0]>(
-  bookmakers: T[]
-): BookFilterPill[] {
-  return BOOK_FILTER_PILLS.filter((pill) =>
-    bookmakers.some((b) => bookmakerMatchesFilter(b, pill))
-  );
-}

@@ -4,8 +4,8 @@
  * Inget här får importera server-only-moduler (supabase/admin, next/headers):
  * flödet, composern och rygga-arket kör samma funktioner i webbläsaren.
  *
- * Två saker räknas ALDRIG här: verifierad-badgen och räknarna. Båda kommer
- * färdiga från vyerna i db/planket.sql.
+ * Räknarna räknas ALDRIG här — de kommer färdiga från vyerna i
+ * db/planket.sql.
  *
  * COPY-REGEL för hela funktionen: aldrig "tips", "rekommendation" eller
  * "prediktion". Det heter spel, kupong och rygga.
@@ -109,9 +109,6 @@ export type PlanketPostRow = {
   away_name: string | null;
   away_logo: string | null;
   away_team_id: number | null;
-
-  /** Härlett i vyn: bets.placed_at < fixtures.kickoff. Aldrig skrivbart. */
-  verified: boolean;
 
   fire_count: number;
   thumb_count: number;

@@ -21,8 +21,18 @@ import {
 import { formatPick } from "@/lib/picks";
 import { canRyggaBet } from "@/lib/rygga";
 import type { TextKey, TFunction } from "@/lib/texts";
-import type { Bet, BetResult } from "@/lib/types";
-import { settleOutcome, track } from "@/lib/analytics";
+import type { Bet } from "@/lib/types";
+import { track } from "@/lib/analytics";
+import {
+  saveSettleChoice,
+  SETTLE_CHOICES,
+  settleChoiceOf,
+  settleChoiceOutcome,
+  settleChoiceTone,
+  settleResult,
+  withSettleChoice,
+  type SettleChoice,
+} from "@/lib/settle-choices";
 import { createClient } from "@/lib/supabase/client";
 import { useOnlineStatus } from "@/lib/hooks/useOnlineStatus";
 import {
@@ -44,7 +54,6 @@ import {
   formatRoi,
   nettoColor,
   payoutForResult,
-  resultTone,
   computeStats,
 } from "@/lib/utils";
 
@@ -64,21 +73,6 @@ const FILTERS: Array<{ id: string; label: TextKey }> = [
   { id: "halfloss", label: "spelbok.mobile.filter.halfloss" },
 ];
 
-/** Samma fyra rättningar som i desktoptabellen — inte bara vann/förlorade. */
-const QUICK_RESULTS: Array<{ result: BetResult; label: TextKey }> = [
-  { result: "win", label: "spelbok.mobile.settle.win" },
-  { result: "loss", label: "spelbok.mobile.settle.loss" },
-  { result: "void", label: "spelbok.mobile.settle.void" },
-  { result: "open", label: "spelbok.mobile.settle.open" },
-];
-
-function quickResultTone(result: BetResult) {
-  // resultTone("open") är samma grå som inaktivt läge → egen aktiv-ton.
-  if (result === "open") {
-    return { bg: "bg-blue/15", fg: "text-blue", border: "border-blue/45" };
-  }
-  return resultTone(result);
-}
 
 function vibrate(ms = 12) {
   try {
@@ -203,7 +197,7 @@ export function MobileBetCards({
     man trycker igen. Valet visas därför direkt och släpps först när servern
     hunnit ikapp. Låset hindrar dubbeltryck på samma spel.
   */
-  const [settling, setSettling] = useState<Record<string, BetResult>>({});
+  const [settling, setSettling] = useState<Record<string, SettleChoice>>({});
   const savingRef = useRef<Set<string>>(new Set());
 
   // Nya rader från servern = släpp de val som hunnit landa.
@@ -211,7 +205,7 @@ export function MobileBetCards({
   if (seenBets !== bets) {
     setSeenBets(bets);
     const landed = Object.keys(settling).filter((id) =>
-      bets.some((b) => b.id === id && b.result === settling[id])
+      bets.some((b) => b.id === id && settleChoiceOf(b) === settling[id])
     );
     if (landed.length) {
       const next = { ...settling };
@@ -225,12 +219,15 @@ export function MobileBetCards({
     // Utbetalningen räknas fram i databasen, så den lokala siffran använder
     // samma formel — annars visar kortet fel netto i en sekund.
     const settled = bets.map((bet) => {
-      const result = settling[bet.id];
-      if (!result) return bet;
+      const choice = settling[bet.id];
+      if (!choice) return bet;
       return {
-        ...bet,
-        result,
-        payout: payoutForResult(result, Number(bet.stake), Number(bet.odds)),
+        ...withSettleChoice(bet, choice),
+        payout: payoutForResult(
+          settleResult(choice),
+          Number(bet.stake),
+          Number(bet.odds)
+        ),
       };
     });
     return [...pendingDisplay, ...settled];
@@ -258,21 +255,13 @@ export function MobileBetCards({
 
   const stats = hideChrome ? null : computeStats(bets);
 
-  async function setResult(bet: DisplayBet, result: BetResult) {
+  async function setResult(bet: DisplayBet, choice: SettleChoice) {
     if (bet._pending || !online) return;
     if (savingRef.current.has(bet.id)) return;
     savingRef.current.add(bet.id);
-    setSettling((current) => ({ ...current, [bet.id]: result }));
+    setSettling((current) => ({ ...current, [bet.id]: choice }));
     vibrate(18);
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("bets")
-      .update({
-        result,
-        settled_at: result === "open" ? null : new Date().toISOString(),
-        settled_by: result === "open" ? null : "user",
-      })
-      .eq("id", bet.id);
+    const { error } = await saveSettleChoice(createClient(), bet.id, choice);
     savingRef.current.delete(bet.id);
     if (error) {
       setSettling((current) => {
@@ -283,7 +272,7 @@ export function MobileBetCards({
       alert(error.message || t("spelbok.settle.failed"));
       return;
     }
-    const outcome = settleOutcome(result);
+    const outcome = settleChoiceOutcome(choice);
     if (outcome) track({ event: "settle_bet", outcome });
     setSheetBet(null);
     router.refresh();
@@ -479,7 +468,7 @@ function SwipeBetCard({
   canEdit: boolean;
   canRygga: boolean;
   online: boolean;
-  onSetResult: (result: BetResult) => void;
+  onSetResult: (choice: SettleChoice) => void;
   onOpenSheet: () => void;
   onRetry: () => void;
   onRygga?: () => void;
@@ -659,20 +648,20 @@ function SwipeBetCard({
           <div
             role="group"
             aria-label={t("spelbok.settle.groupAria")}
-            className="mt-3 grid grid-cols-4 gap-1.5"
+            className="mt-3 grid grid-cols-5 gap-1"
           >
-            {QUICK_RESULTS.map(({ result, label }) => {
-              const active = bet.result === result;
-              const tone = quickResultTone(result);
+            {SETTLE_CHOICES.map(({ value, label }) => {
+              const active = settleChoiceOf(bet) === value;
+              const tone = settleChoiceTone(value);
               return (
                 <button
-                  key={result}
+                  key={value}
                   type="button"
                   aria-pressed={active}
                   onPointerDown={(event) => event.stopPropagation()}
-                  onClick={() => onSetResult(result)}
+                  onClick={() => onSetResult(value)}
                   className={cn(
-                    "truncate rounded-[8px] border py-2 text-[12px] font-semibold transition",
+                    "min-w-0 truncate rounded-[8px] border px-0.5 py-2 text-[11.5px] font-semibold transition",
                     active
                       ? `${tone.bg} ${tone.fg} ${tone.border}`
                       : "border-line text-muted"

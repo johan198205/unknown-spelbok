@@ -21,7 +21,6 @@ export default defineTextArea({
     "planket.feed.newPosts.other": "{count} nya inlägg",
     "planket.feed.newPosts.show": "Visa",
     "planket.feed.empty": "Inget här ännu. Posta först.",
-    "planket.feed.ad": "Annons",
     "planket.feed.loading": "Hämtar…",
 
     // ---------- Skrivrutan ----------
@@ -132,15 +131,12 @@ export default defineTextArea({
 
     // ---------- Spelkortet ----------
     "planket.bet.odds": "Odds",
-    "planket.bet.market": "Marknad",
+    "planket.bet.market": "Spel",
     "planket.bet.stake": "Insats",
-    "planket.bet.settled": "RÄTTAT",
+    "planket.bet.settled": "Resultat",
     "planket.bet.outcomeWin": "Vinst {amount}",
     "planket.bet.outcomeLoss": "Förlust {amount}",
     "planket.bet.outcomeVoid": "Void {amount}",
-    "planket.bet.verified": "Verifierad",
-    "planket.bet.verifiedTitle": "Loggat i spelboken före avspark",
-    "planket.bet.verifiedAria": "Verifierad — loggat i spelboken före avspark",
     "planket.bet.roiTitle": "ROI i spelboken",
 
     // ---------- Kupongkortet ----------
@@ -219,7 +215,6 @@ export default defineTextArea({
       "Bannern när flera nya inlägg kommit. {count} är antalet",
     "planket.feed.newPosts.show": "Knappen i bannern om nya inlägg",
     "planket.feed.empty": "Visas när flödet saknar inlägg",
-    "planket.feed.ad": "Märkningen ovanför annonser i mobilflödet",
     "planket.feed.loading": "Visas medan fler inlägg hämtas",
     "planket.composer.pill": "Den hopfällda skrivrutan på mobil",
     "planket.composer.removeAttachment":
@@ -279,13 +274,10 @@ export default defineTextArea({
     "planket.thread.guest.after": "Efter länkarna under tråden för utloggade",
     "planket.thread.authorFallback":
       "Visas som namn när kommentarens författare saknar användarnamn",
-    "planket.bet.settled": "Etikett före utfallet på ett rättat spel",
+    "planket.bet.settled": "Rubrik över utfallet på ett rättat spel",
     "planket.bet.outcomeWin": "Utfall på vunnet spel. {amount} är nettot, t.ex. +1 196 kr",
     "planket.bet.outcomeLoss": "Utfall på förlorat spel. {amount} är nettot, t.ex. −1 300 kr",
     "planket.bet.outcomeVoid": "Utfall på void-spel. {amount} är 0 kr",
-    "planket.bet.verified": "Grön badge på spel loggade före avspark",
-    "planket.bet.verifiedTitle": "Tooltip på Verifierad-badgen",
-    "planket.bet.verifiedAria": "Skärmläsartext på bocken (mobil)",
     "planket.bet.roiTitle": "Tooltip på ROI-badgen vid författarens namn",
     "planket.coupon.metaCombo":
       "Överraden på en kupong med flera spel. {count} är antalet",

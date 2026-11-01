@@ -24,7 +24,7 @@ const SANS = OG_SANS;
 const GREEN = "#66E38A";
 const RED = "#FF5C6C";
 const AMBER = "#FFB84D";
-const CYAN = "#35D6F5";
+const CYAN = "#D3D6E0";
 const TEXT = "#EDEFF7";
 const MUTED = "#8A94AB";
 const FAINT = "#5D6883";
@@ -110,7 +110,7 @@ export async function GET(
           : AMBER;
   const accentSoft =
     coupon.status === "open"
-      ? "rgba(53,214,245,.16)"
+      ? "rgba(211,214,224,.16)"
       : coupon.status === "won"
         ? "rgba(102,227,138,.16)"
         : coupon.status === "lost"

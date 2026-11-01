@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/TextsProvider";
 import { useToast } from "@/components/ui/Toast";
-import { Avatar, LeagueCrest, VerifiedBadge } from "@/components/planket/Bits";
+import { Avatar, LeagueCrest } from "@/components/planket/Bits";
 import {
   AttachPicker,
   type Attachment,
@@ -464,11 +464,7 @@ function BetPreview({
 }: {
   bet: Extract<Attachment, { type: "bet" }>["bet"];
 }) {
-  // bet.verified kommer från servern (fetchAttachableBets), aldrig från en
-  // klocka här inne. Det slutgiltiga svaret sätts ändå av triggern på
-  // bets.logged_before_kickoff — det här är bara förhandsvisningen av det.
   const t = useT();
-  const verified = bet.verified;
 
   return (
     <>
@@ -488,7 +484,6 @@ function BetPreview({
             {planketKickoff(bet.kickoff, t)}
           </span>
         ) : null}
-        {verified ? <VerifiedBadge /> : null}
       </div>
 
       <div className="flex items-center gap-3.5 pr-7">

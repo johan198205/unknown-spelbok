@@ -1,4 +1,5 @@
 import { createT, type TFunction } from "./texts";
+import { formatSv } from "./utils";
 
 /**
  * Visningsläge och valuta för belopp. Allt som visar pengar i appen går genom
@@ -109,9 +110,9 @@ export function formatAmount(
   const sign = opts?.sign === false ? "" : value > 0 ? "+" : "";
 
   if (prefs.mode === "units") {
-    // "u" sitter ihop med talet (1u, 2,5u, 10u) och kan därför aldrig
-    // hamna på egen rad i en trång kolumn. Nollor efter kommat skrivs inte ut.
-    return `${sign}${toUnits(value, prefs).toLocaleString("sv-SE", {
+    // "u" sitter ihop med talet (1u, 2.5u, 10u) och kan därför aldrig
+    // hamna på egen rad i en trång kolumn. Nollor efter punkten skrivs inte ut.
+    return `${sign}${formatSv(toUnits(value, prefs), {
       minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     })}u`;

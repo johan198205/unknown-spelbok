@@ -150,7 +150,7 @@ export async function SiteHeader({
           ) : (
             <Link
               href="/login"
-              className="rounded-[var(--radius-btn-sm)] bg-cta px-[15px] py-[9px] text-[13.5px] font-bold text-cta-ink no-underline hover:text-cta-ink hover:no-underline hover:brightness-110"
+              className="rounded-[var(--radius-btn-sm)] bg-cta-accent px-[15px] py-[9px] text-[13.5px] font-bold text-cta-accent-ink no-underline transition-colors hover:bg-cta-accent-hover hover:text-cta-accent-ink hover:no-underline"
             >
               {t("header.login")}
             </Link>
@@ -270,12 +270,13 @@ export async function SiteFooter() {
                 <span className="mb-4 block text-[11px] font-semibold uppercase tracking-[0.25em] text-faint">
                   {col.title}
                 </span>
-                <ul className="flex flex-col gap-2.5">
+                {/* Diskret grå hover som i headern, i stället för grön text. */}
+                <ul className="-mx-2 flex flex-col gap-1">
                   {col.links.map((l) => (
                     <li key={l.href}>
                       <Link
                         href={l.href}
-                        className="font-medium text-text no-underline hover:text-win hover:no-underline"
+                        className="inline-block rounded-[7px] px-2 py-[3px] font-medium text-text-soft no-underline transition-colors hover:bg-panel-2 hover:text-text hover:no-underline"
                       >
                         {l.label}
                       </Link>

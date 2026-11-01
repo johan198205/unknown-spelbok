@@ -52,7 +52,7 @@ const POST_COLUMNS = `
   bet_bookmaker_id, bet_bookmaker_name, bet_bookmaker_logo,
   fixture_id, kickoff, fixture_status,
   home_name, home_logo, home_team_id, away_name, away_logo, away_team_id,
-  verified, fire_count, thumb_count, back_count, image_url
+  fire_count, thumb_count, back_count, image_url
 `;
 
 /**
@@ -416,13 +416,6 @@ export type AttachableBet = {
   sheet_private: boolean;
   /** Redan postat: markeras "Postad" och går inte att välja igen. */
   posted: boolean;
-  /**
-   * Får spelet Verifierad-badgen? Avgörs HÄR, på servern, av samma
-   * jämförelse som vyn gör — aldrig av klienten med Date.now() under
-   * render. Kolumnen bets.logged_before_kickoff är det slutgiltiga
-   * svaret; det här är förhandsvisningen av det.
-   */
-  verified: boolean;
 };
 
 /**
@@ -479,7 +472,6 @@ export async function fetchAttachableBets(
     .is("deleted_at", null);
 
   const already = new Set((posted ?? []).map((p) => p.bet_id));
-  const now = Date.now();
 
   return rows
     .filter((row) => row.sheets != null)
@@ -498,9 +490,6 @@ export async function fetchAttachableBets(
       sheet_name: row.sheets!.name,
       sheet_private: !row.sheets!.is_public,
       posted: already.has(row.id),
-      verified:
-        !!row.fixtures?.kickoff &&
-        now < new Date(row.fixtures.kickoff).getTime(),
     }));
 }
 

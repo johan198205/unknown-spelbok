@@ -3,13 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookmakerCard } from "@/components/bets/BookmakerCard";
 import { useT } from "@/components/TextsProvider";
-import {
-  BOOK_FILTER_LABEL,
-  BOOK_SORT_LABEL,
-  availableBookFilters,
-  bookmakerMatchesFilter,
-  type BookSortOption,
-} from "@/lib/bookmakers";
+import { BOOK_SORT_LABEL, type BookSortOption } from "@/lib/bookmakers";
 import { saveBookmakerHero } from "@/lib/admin/bookmakers";
 import type { Bookmaker } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -25,9 +19,8 @@ export function BookmakersGrid({
 }) {
   const t = useT();
   const [items, setItems] = useState(bookmakers);
-  // Inget filter och ingen sortering från start: listan visas i den
-  // ordning redaktionen satt (rank) tills besökaren själv väljer något.
-  const [filter, setFilter] = useState<string | null>(null);
+  // Ingen sortering från start: listan visas i den ordning redaktionen
+  // satt (rank) tills besökaren själv väljer något.
   const [sortBy, setSortBy] = useState<BookSortOption | null>(null);
   const [sortOpen, setSortOpen] = useState(false);
   const sortRef = useRef<HTMLDivElement>(null);
@@ -45,17 +38,9 @@ export function BookmakersGrid({
     return () => document.removeEventListener("mousedown", onDoc);
   }, [sortOpen]);
 
-  const pills = useMemo(() => availableBookFilters(items), [items]);
-
-  const activeFilter =
-    filter && pills.includes(filter as (typeof pills)[number]) ? filter : null;
-
+  // Bara sorteringen till höger: Bonus, Snabba uttag och Med Swish är borta.
   const filtered = useMemo(() => {
-    let list = activeFilter
-      ? items.filter((b) => bookmakerMatchesFilter(b, activeFilter))
-      : items.slice();
-
-    list = list.slice().sort((a, b) => {
+    const list = items.slice().sort((a, b) => {
       if (sortBy === "Högst bonus") {
         return (b.bonus_value ?? 0) - (a.bonus_value ?? 0) || a.rank - b.rank;
       }
@@ -65,7 +50,7 @@ export function BookmakersGrid({
       return a.rank - b.rank;
     });
     return list;
-  }, [items, activeFilter, sortBy]);
+  }, [items, sortBy]);
 
   if (!bookmakers.length) {
     return (
@@ -80,30 +65,6 @@ export function BookmakersGrid({
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-2.5">
-        {/* Mobil kör bara rullgardinen till höger. Ett klick på en aktiv
-            knapp släpper filtret igen. */}
-        <div className="hidden min-w-0 flex-1 flex-wrap gap-2 lg:flex">
-          {pills.map((p) => {
-            const on = activeFilter === p;
-            return (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setFilter(on ? null : p)}
-                className={cn(
-                  "rounded-full border px-4 py-2.5 text-sm font-semibold transition",
-                  on
-                    ? "border-[rgba(102,227,138,.45)] bg-[rgba(102,227,138,.14)] text-[#66E38A]"
-                    : "border-[#2e2f37] bg-[#1e1e24] text-[#C3CBDB] hover:border-[#4a4c57]"
-                )}
-              >
-                {t(BOOK_FILTER_LABEL[p])}
-              </button>
-            );
-          })}
-        </div>
-
         <div ref={sortRef} className="relative ml-auto">
           <button
             type="button"

@@ -13,6 +13,7 @@ export function AddBetButton() {
   const t = useT();
   return (
     <Button
+      variant="accent"
       onClick={() => chrome?.openAddBet()}
       className="shrink-0 rounded-[10px] px-5 py-3 text-[14.5px]"
     >

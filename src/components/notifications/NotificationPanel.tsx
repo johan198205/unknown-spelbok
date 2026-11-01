@@ -49,7 +49,7 @@ function NotificationRow({
         "flex w-full cursor-pointer gap-3 rounded-[12px] border px-[13px] py-3 text-left",
         "transition-colors hover:border-line-hover",
         unread
-          ? "border-[rgba(53,214,245,.28)] bg-[rgba(53,214,245,.05)]"
+          ? "border-[rgba(211,214,224,.28)] bg-[rgba(211,214,224,.05)]"
           : "border-line bg-panel"
       )}
     >

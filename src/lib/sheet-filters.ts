@@ -6,6 +6,7 @@ import {
   distinctCategories,
 } from "@/lib/bet-category";
 import { createT, type TextKey, type TFunction } from "@/lib/texts";
+import { formatSv } from "@/lib/utils";
 
 export { distinctCategories };
 
@@ -454,7 +455,7 @@ export function compactAxisValue(value: number): string {
   if (Math.abs(value) >= 1000) {
     const k = value / 1000;
     const rounded = Math.abs(k) >= 10 ? Math.round(k) : Math.round(k * 10) / 10;
-    return `${rounded.toLocaleString("sv-SE")}k`;
+    return `${formatSv(rounded)}k`;
   }
   return Math.round(value).toLocaleString("sv-SE");
 }

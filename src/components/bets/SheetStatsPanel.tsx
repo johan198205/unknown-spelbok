@@ -169,17 +169,19 @@ export function SheetStatsPanel({
         <h2 className="font-display text-[17px] font-semibold uppercase tracking-[0.09em]">
           {t("spelbok.stats.title")}
         </h2>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {/* Samma mörka ruta och grå markering som filtren i Fördelning. */}
+        <div className="flex flex-wrap gap-[3px] self-start rounded-[9px] border border-line-soft bg-bg-soft p-[3px] sm:self-auto">
           {STATS_PERIODS.map((p) => (
             <button
               key={p.value}
               type="button"
               onClick={() => void selectPeriod(p.value)}
+              aria-pressed={highlight === p.value}
               className={cn(
-                "cursor-pointer border-b-2 pb-0.5 text-[14px] transition",
+                "cursor-pointer rounded-[7px] px-3 py-1.5 text-[12.5px] font-semibold transition",
                 highlight === p.value
-                  ? "border-win font-bold text-win"
-                  : "border-transparent font-medium text-muted hover:text-text"
+                  ? "bg-panel-2 text-text"
+                  : "bg-transparent text-muted hover:text-text"
               )}
             >
               {t(p.key)}

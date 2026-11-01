@@ -31,7 +31,7 @@ import { cn, formatOdds } from "@/lib/utils";
  * match → pick/odds/insats), sedan bifoga det till Planket-inlägget.
  *
  * Spelet landar i spelboken — posts.bet_id kräver en riktig bets-rad, och
- * Verifierad/Rygga bygger på samma modell.
+ * Rygga bygger på samma modell.
  */
 export function AttachNewBet({
   sheets,
@@ -73,7 +73,7 @@ export function AttachNewBet({
   const potential = stakeValue * (Number(odds || 0) - 1);
   const stakePresets =
     prefs.mode === "units" ? [0.5, 1, 2, 5] : STAKE_PRESETS;
-  const pickOptions = PICKS[sport] || PICKS.Fotboll;
+  const pickOptions = PICKS;
   const sheet = sheets.find((s) => s.id === sheetId) ?? sheets[0];
 
   if (!sheets.length) {
@@ -177,7 +177,6 @@ export function AttachNewBet({
       insats: stakeValue,
     });
 
-    const now = Date.now();
     onPick({
       id: data.id,
       match: match.trim(),
@@ -193,7 +192,6 @@ export function AttachNewBet({
       sheet_name: sheet?.name ?? t("planket.newBet.sheetFallback"),
       sheet_private: sheet ? !sheet.is_public : false,
       posted: false,
-      verified: !!kickoff && now < new Date(kickoff).getTime(),
     });
   }
 
@@ -231,7 +229,7 @@ export function AttachNewBet({
               setStep(1);
               setError(null);
             }}
-            className="shrink-0 cursor-pointer text-[12.5px] font-semibold text-blue hover:text-[#7FB0FF]"
+            className="shrink-0 cursor-pointer text-[12.5px] font-semibold text-blue hover:text-[#EDEFF7]"
           >
             {t("planket.newBet.changeMatch")}
           </button>

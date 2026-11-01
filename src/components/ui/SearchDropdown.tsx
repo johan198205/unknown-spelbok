@@ -258,7 +258,7 @@ export function SearchDropdown({
             <button
               type="button"
               onClick={startCustom}
-              className="border-t border-line px-4 py-2.5 text-left text-[13.5px] font-semibold text-blue hover:text-[#7FB0FF]"
+              className="border-t border-line px-4 py-2.5 text-left text-[13.5px] font-semibold text-blue hover:text-[#EDEFF7]"
             >
               {t("common.dropdown.customOption")}
             </button>

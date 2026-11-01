@@ -64,25 +64,32 @@ export function SheetKpiStrip({
     },
   ];
 
+  /*
+    Mobil: ett rutnät med två kolumner där varje nyckeltal har sin egen ruta.
+    Linjerna är 1px glipor mot linjefärgen bakom, så de alltid går hela vägen
+    och möts exakt. Sju tal → det sista (Snittinsats) tar hela sista raden.
+    Från md: en rad som bryts vid behov, med lodräta streck mellan talen.
+  */
   return (
-    <section className="rounded-[14px] border border-line bg-panel">
-      <div className="flex flex-wrap">
+    <section className="overflow-hidden rounded-[14px] border border-line bg-panel">
+      <div className="grid grid-cols-2 gap-px bg-line-soft md:flex md:flex-wrap md:gap-0 md:bg-transparent">
         {cells.map((cell, i) => (
           <div
             key={cell.label}
             style={{ flexBasis: cell.basis }}
             className={cn(
-              "grow px-[18px] py-[17px]",
-              i > 0 && "border-l border-line-soft"
+              "grow bg-panel px-4 py-3.5 md:bg-transparent md:px-[18px] md:py-[17px]",
+              i === cells.length - 1 && "col-span-2",
+              i > 0 && "md:border-l md:border-line-soft"
             )}
           >
-            <div className="mb-1.5 text-[11px] uppercase tracking-[0.13em] text-muted">
+            <div className="mb-1.5 text-[10.5px] uppercase tracking-[0.13em] text-muted md:text-[11px]">
               {cell.label}
             </div>
             <div
               className={cn(
-                "whitespace-nowrap font-mono-num font-semibold",
-                cell.big ? "text-[32px] leading-none" : "text-[24px] leading-none",
+                "whitespace-nowrap font-mono-num font-semibold leading-none",
+                cell.big ? "text-[26px] md:text-[32px]" : "text-[19px] md:text-[24px]",
                 cell.color || "text-text"
               )}
             >

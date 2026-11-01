@@ -113,8 +113,8 @@ const FORMATS_BY_PLACEMENT: Record<BannerPlacement, BannerFormat[]> = {
   topplista: ["970x90", "320x100"],
   spelbolag: ["970x90"],
   kuponger: ["970x90"],
-  // 160×600 i högerkolumnen på desktop, 300×250 i flödet på mobil.
-  planket: ["160x600", "300x250"],
+  // 160×600 i högerkolumnen på desktop, 320×100 (eller 300×250) i flödet på mobil.
+  planket: ["160x600", "320x100", "300x250"],
 };
 
 function placementLabel(placement: string) {

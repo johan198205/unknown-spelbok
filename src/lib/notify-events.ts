@@ -314,7 +314,7 @@ export async function recordKickoffNotifications(
     );
     const teams = teamsOf(bet);
     const league = leagueOf(bet);
-    const odds = Number(bet.odds).toFixed(2).replace(".", ",");
+    const odds = Number(bet.odds).toFixed(2);
     return [
       {
         user_id: bet.user_id,
@@ -435,7 +435,7 @@ export async function recordCouponNotifications(coupon: {
   const userIds = ((data ?? []) as { user_id: string }[]).map((r) => r.user_id);
   if (!userIds.length) return 0;
 
-  const odds = coupon.totalOdds.toFixed(2).replace(".", ",");
+  const odds = coupon.totalOdds.toFixed(2);
   const drafts: NotificationDraft[] = userIds.map((userId) => ({
     user_id: userId,
     type: "coupon",

@@ -25,7 +25,7 @@ type Column = {
   label: TextKey;
   /** Kolumnbredder i procent — tabellen får aldrig bli bredare än sin ruta. */
   width: string;
-  align?: "right";
+  align?: "right" | "center";
   /** Åtgärdskolumnen är ikoner, inget att sortera på. */
   sortable?: boolean;
 };
@@ -45,7 +45,7 @@ const COLUMNS: Column[] = [
   { key: "match", label: "spelbok.table.match", width: "w-[24%]" },
   { key: "league", label: "spelbok.table.league", width: "w-[11%]" },
   { key: "pick", label: "spelbok.table.pick", width: "w-[9%]" },
-  { key: "bookmaker", label: "spelbok.table.bookmaker", width: "w-[7%]" },
+  { key: "bookmaker", label: "spelbok.table.bookmaker", width: "w-[7%]", align: "center" },
   { key: "stake", label: "spelbok.table.stake", width: "w-[8%]", align: "right" },
   { key: "odds", label: "spelbok.table.odds", width: "w-[5%]", align: "right" },
   { key: "result", label: "spelbok.table.result", width: "w-[13%]", align: "right" },
@@ -213,7 +213,11 @@ export function SheetBetsTable({
                 key={col.key}
                 className={cn(
                   "sticky top-0 z-10 border-b border-line bg-bg-soft px-3.5 py-2.5 text-[11.5px] font-semibold uppercase tracking-[0.11em] text-muted",
-                  col.align === "right" ? "text-right" : "text-left"
+                  col.align === "right"
+                    ? "text-right"
+                    : col.align === "center"
+                      ? "text-center"
+                      : "text-left"
                 )}
               >
                 {col.sortable === false || col.key === "actions" ? (
@@ -259,7 +263,7 @@ export function SheetBetsTable({
                 <td className="px-3.5 py-3 align-middle font-bold">
                   <span className="block min-w-0">{formatPick(bet.pick)}</span>
                 </td>
-                <td className="px-3.5 py-3 align-middle">
+                <td className="px-2 py-3 text-center align-middle">
                   <BookmakerPlate bet={bet} />
                 </td>
                 <td className="whitespace-nowrap px-3.5 py-3 text-right align-middle font-mono-num">

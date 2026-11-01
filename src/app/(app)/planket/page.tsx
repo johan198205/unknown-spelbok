@@ -92,13 +92,20 @@ export default async function PlanketPage() {
 }
 
 /**
- * 300×250 på placeringen Planket. Tills sådana lagts in under
- * /admin/banners lånas startsidans 300×250, så flödet aldrig står utan.
+ * Annonserna i mobilflödet: Plankets egna 320×100 (eller äldre 300×250).
+ * Tills sådana lagts in under /admin/banners lånas Topplistans 320×100 —
+ * samma HTML-annons som där, i stället för en statisk exempelbild.
  */
 async function fetchFeedBanners() {
-  const own = (await getBannersForPlacement("planket", "300x250")).filter(
-    hasCreative
-  );
-  if (own.length) return own;
-  return (await getBannersForPlacement("home", "300x250")).filter(hasCreative);
+  for (const [placement, format] of [
+    ["planket", "320x100"],
+    ["planket", "300x250"],
+    ["topplista", "320x100"],
+  ] as const) {
+    const banners = (await getBannersForPlacement(placement, format)).filter(
+      hasCreative
+    );
+    if (banners.length) return banners;
+  }
+  return [];
 }

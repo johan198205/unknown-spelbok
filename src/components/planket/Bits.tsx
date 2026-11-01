@@ -76,66 +76,6 @@ export function TeamRow({
 }
 
 /**
- * Bocken ritas som background-image, aldrig som <img src>. En literal src
- * mot en data-URI är fine, men bakgrundsbilden gör att ikonen inte kan
- * starta en nätverkshämtning ens om värdet skulle bli tomt.
- */
-const CHECK =
-  "data:image/svg+xml," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" ' +
-      'stroke="#66E38A" stroke-width="2.6" stroke-linecap="round" ' +
-      'stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg>'
-  );
-
-/**
- * VERIFIERAD.
- *
- * Kommer alltid från serverns jämförelse bets.placed_at < fixtures.kickoff
- * (vyn planket_posts). Komponenten räknar ingenting — den får ett booleskt
- * värde och ritar det. Finns ingen avspark finns ingen badge.
- *
- * På mobil krymper den till bara bocken, utan text.
- */
-export function VerifiedBadge({ compact = false }: { compact?: boolean }) {
-  const t = useT();
-  if (compact) {
-    return (
-      <span
-        title={t("planket.bet.verifiedTitle")}
-        aria-label={t("planket.bet.verifiedAria")}
-        className="block shrink-0 bg-center bg-no-repeat"
-        style={{
-          width: 13,
-          height: 13,
-          backgroundImage: `url("${CHECK}")`,
-          backgroundSize: "contain",
-        }}
-      />
-    );
-  }
-
-  return (
-    <span
-      title={t("planket.bet.verifiedTitle")}
-      className="inline-flex shrink-0 items-center gap-[5px] rounded-[6px] bg-[rgba(102,227,138,.14)] px-2 py-[3px] text-[11px] font-semibold tracking-[0.04em] text-win"
-    >
-      <span
-        aria-hidden
-        className="block bg-center bg-no-repeat"
-        style={{
-          width: 11,
-          height: 11,
-          backgroundImage: `url("${CHECK}")`,
-          backgroundSize: "contain",
-        }}
-      />
-      {t("planket.bet.verified")}
-    </span>
-  );
-}
-
-/**
  * ROI-badgen hör till FÖRFATTARENS SPELBOK, aldrig till inlägget.
  *
  * Under 20 rättade spel renderas ingenting alls: en ROI på fem spel säger

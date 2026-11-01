@@ -32,7 +32,7 @@ import {
   type DayChip,
 } from "@/lib/stockholm";
 import { createClient } from "@/lib/supabase/client";
-import { cn, foldText } from "@/lib/utils";
+import { cn, foldText, openDatePicker } from "@/lib/utils";
 import { useT } from "@/components/TextsProvider";
 import type { TFunction } from "@/lib/texts";
 
@@ -175,7 +175,8 @@ export function DayStrip({
             const next = event.target.value;
             if (/^\d{4}-\d{2}-\d{2}$/.test(next)) onChange(next);
           }}
-          className="absolute inset-0 cursor-pointer opacity-0"
+          onClick={openDatePicker}
+            className="absolute inset-0 cursor-pointer opacity-0"
           aria-label={t("betform.day.pickDate")}
         />
       </label>

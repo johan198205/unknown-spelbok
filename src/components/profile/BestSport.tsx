@@ -124,7 +124,7 @@ function BestRow({
         <div className="font-mono-num text-[12.5px] text-muted">
           {t("profil.best.stats", {
             count: group.bets,
-            hitrate: group.hitrate.toFixed(1).replace(".", ","),
+            hitrate: group.hitrate.toFixed(1),
           })}
         </div>
       </div>

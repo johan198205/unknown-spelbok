@@ -102,22 +102,24 @@ export function AttachPicker({
   return (
     <div className="mt-3 overflow-hidden rounded-[11px] border border-line-strong bg-[#121217]">
       {mode === "bet" ? (
-        <div className="flex gap-1 border-b border-line px-2 pt-2">
-          <SourceTab
-            active={betSource === "book"}
-            label={t("planket.picker.tabBook")}
-            onClick={() => setBetSource("book")}
-          />
-          <SourceTab
-            active={betSource === "new"}
-            label={t("planket.picker.tabNew")}
-            onClick={() => setBetSource("new")}
-          />
+        <div className="flex items-center gap-2 border-b border-line px-2 py-2">
+          <div className="flex gap-[3px] rounded-[9px] border border-line-soft bg-bg-soft p-[3px]">
+            <SourceTab
+              active={betSource === "book"}
+              label={t("planket.picker.tabBook")}
+              onClick={() => setBetSource("book")}
+            />
+            <SourceTab
+              active={betSource === "new"}
+              label={t("planket.picker.tabNew")}
+              onClick={() => setBetSource("new")}
+            />
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={t("planket.picker.close")}
-            className="ml-auto mb-1.5 shrink-0 cursor-pointer rounded-[7px] border border-line-strong bg-[#2a2b33] px-2 py-1 text-[13px] leading-none text-[#8A94AB] hover:text-text"
+            className="ml-auto shrink-0 cursor-pointer rounded-[7px] border border-line-strong bg-[#2a2b33] px-2 py-1 text-[13px] leading-none text-[#8A94AB] hover:text-text"
           >
             ×
           </button>
@@ -211,11 +213,10 @@ function SourceTab({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
-        "cursor-pointer border-b-2 px-3 py-2 text-[13px] font-semibold transition-colors",
-        active
-          ? "border-win text-win"
-          : "border-transparent text-[#8A94AB] hover:text-text"
+        "cursor-pointer rounded-[7px] px-3 py-1.5 text-[12.5px] font-semibold transition-colors",
+        active ? "bg-panel-2 text-text" : "bg-transparent text-muted hover:text-text"
       )}
     >
       {label}

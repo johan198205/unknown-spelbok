@@ -248,6 +248,7 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
 
               <Button
                 type="submit"
+                variant="accent"
                 className="w-full"
                 disabled={loading || googleLoading}
               >
@@ -261,7 +262,12 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
           )}
         </Panel>
         <div className="mt-[18px] text-center">
-          <Link href="/">{t("auth.back")}</Link>
+          <Link
+            href="/"
+            className="text-[13.5px] text-muted no-underline hover:text-text hover:underline"
+          >
+            {t("auth.back")}
+          </Link>
         </div>
       </div>
     </div>

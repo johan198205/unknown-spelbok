@@ -31,7 +31,7 @@ export type ChartSheet = { id: string; name: string };
  * cyan för live och gult för push/void — en spelbok får inte råka se ut som
  * ett utfall.
  */
-const SHEET_COLORS = ["#7FB0FF", "#A78BFA", "#8FD6C0", "#C3CBDB"];
+const SHEET_COLORS = ["#EDEFF7", "#A78BFA", "#8FD6C0", "#9DA2B3"];
 
 const W = 1000;
 const H = 230;

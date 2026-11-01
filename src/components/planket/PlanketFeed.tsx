@@ -187,7 +187,7 @@ export function PlanketFeed({
           <button
             type="button"
             onClick={() => void showNewPosts()}
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border border-[rgba(53,214,245,.3)] bg-[rgba(53,214,245,.07)] px-3.5 py-2.5 text-left"
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border border-[rgba(211,214,224,.3)] bg-[rgba(211,214,224,.07)] px-3.5 py-2.5 text-left"
           >
             <span
               aria-hidden
@@ -245,12 +245,9 @@ export function PlanketFeed({
                 <Fragment key={post.id}>
                   {renderPost(post)}
                   {ad ? (
-                    // Smalare än korten och märkt, så annonsen inte läses
-                    // som ett inlägg.
-                    <div className="mx-auto w-full max-w-[300px] py-1">
-                      <div className="mb-1 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5D6883]">
-                        {t("planket.feed.ad")}
-                      </div>
+                    // Smalare än korten och med luft runt om, så annonsen
+                    // inte läses som ett inlägg.
+                    <div className="mx-auto flex w-full max-w-[320px] justify-center py-3">
                       {ad}
                     </div>
                   ) : null}

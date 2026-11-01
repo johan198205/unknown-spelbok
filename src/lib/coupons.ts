@@ -108,8 +108,8 @@ export const COUPON_STATUS_TONE: Record<
   { border: string; badgeBg: string; badgeFg: string }
 > = {
   open: {
-    border: "rgba(53,214,245,.28)",
-    badgeBg: "rgba(53,214,245,.14)",
+    border: "rgba(211,214,224,.28)",
+    badgeBg: "rgba(211,214,224,.14)",
     badgeFg: "var(--cyan)",
   },
   won: {
@@ -192,9 +192,9 @@ function round2(value: number) {
   return Math.round(value * 100) / 100;
 }
 
-/** Odds med svenskt decimalkomma. Alla siffror i vyn är tabular-nums. */
+/** Odds med decimalpunkt. Alla siffror i vyn är tabular-nums. */
 export function formatCouponOdds(value: number) {
-  return Number(value).toFixed(2).replace(".", ",");
+  return Number(value).toFixed(2);
 }
 
 // -------------------------------------------------------------

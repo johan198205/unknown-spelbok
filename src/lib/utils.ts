@@ -5,6 +5,21 @@ export function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
 }
 
+/**
+ * Öppnar webbläsarens kalender för ett osynligt datumfält som ligger över en
+ * knapp. Utan showPicker öppnar Chrome bara kalendern när man träffar fältets
+ * egen kalenderikon — ett klick på resten av knappen fokuserade bara den
+ * osynliga texten och ingenting hände.
+ */
+export function openDatePicker(event: { currentTarget: HTMLInputElement }) {
+  const input = event.currentTarget;
+  try {
+    input.showPicker?.();
+  } catch {
+    // Äldre webbläsare, eller redan öppen: fältets egen klickhantering gäller.
+  }
+}
+
 export function slugify(value: string) {
   return value
     .toLowerCase()
@@ -29,27 +44,37 @@ export function foldText(value: string) {
     .toLowerCase();
 }
 
+/**
+ * Alla tal på sajten skrivs med decimalpunkt (63.2%, 53.18, 2.5u) och
+ * mellanslag som tusentalsavgränsare (10 000 kr). Bara visningen — inget
+ * räknas om. Svensk locale ger mellanslag i tusental och komma som decimal,
+ * så kommat byts mot en punkt.
+ */
+export function formatSv(value: number, opts?: Intl.NumberFormatOptions) {
+  return value.toLocaleString("sv-SE", opts).replace(",", ".");
+}
+
 export function formatMoney(value: number, currency = "kr") {
   const sign = value > 0 ? "+" : "";
   // Hårt mellanslag före valutan — summan får aldrig brytas så "kr" hamnar
   // på egen rad i en trång kolumn.
-  return `${sign}${value.toLocaleString("sv-SE", {
+  return `${sign}${formatSv(value, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   })}\u00A0${currency}`;
 }
 
 export function formatNumber(value: number, digits = 1) {
-  return value.toLocaleString("sv-SE", {
+  return formatSv(value, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
 }
 
 /**
- * Alla procenttal i appen går genom den här: svenskt decimalkomma, en
- * decimal. Skriv aldrig `${x.toFixed(1)}%` — det ger 51.9% i en vy där
- * allt annat står 51,9%.
+ * Alla procenttal i appen går genom den här: decimalpunkt, en decimal.
+ * Skriv aldrig `${x.toFixed(1)}%` direkt — gå via formatNumber så att
+ * tusental och avrundning blir lika överallt.
  */
 export function formatPercent(value: number, digits = 1) {
   return `${formatNumber(value, digits)}%`;
@@ -194,7 +219,7 @@ export function cumulativeNettoByDay(bets: Bet[]) {
 }
 
 export const SHEET_SERIES_COLORS = [
-  "#35d6f5",
+  "#D3D6E0",
   "#ffb84d",
   "#a78bfa",
   "#66e38a",

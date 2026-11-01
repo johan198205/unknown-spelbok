@@ -1,8 +1,13 @@
-import Link from "next/link";
 import Image from "next/image";
 import { Emblem } from "@/components/brand/Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { Badge, Panel } from "@/components/ui/Panel";
+import { Avatar } from "@/components/planket/Bits";
+import {
+  AboveRowLink,
+  OwnerLink,
+  ToplistRow,
+} from "@/components/topplista/ToplistRow";
 import { fetchLandingPage } from "@/lib/landing-content.server";
 import { fetchSiteSettings } from "@/lib/site-settings";
 import { compareByQualifiedRoi, profileHref, rankColor } from "@/lib/toplists";
@@ -70,7 +75,9 @@ export default async function LandingPage() {
   const [{ data: publicSheets }, { data: competitions }] = await Promise.all([
     supabase
       .from("sheets")
-      .select("id, name, user_id, profiles(username), bets(stake, payout, result, odds)")
+      .select(
+        "id, name, slug, user_id, profiles(username, avatar_url), bets(stake, payout, result, odds)"
+      )
       .eq("is_public", true)
       .limit(20),
     supabase
@@ -88,10 +95,15 @@ export default async function LandingPage() {
       const owner =
         (sheet.profiles as unknown as { username: string } | null)?.username ||
         t("landing.leaderboard.unknownOwner");
+      const slug = (sheet.slug as string | null) ?? null;
       return {
         id: sheet.id,
         name: sheet.name,
         owner,
+        ownerAvatar:
+          (sheet.profiles as unknown as { avatar_url: string | null } | null)
+            ?.avatar_url ?? null,
+        href: slug ? `/s/${slug}` : null,
         ...stats,
       };
     })
@@ -198,22 +210,22 @@ export default async function LandingPage() {
           </div>
           {board.length ? (
             board.map((r, i) => (
-              <div
+              <ToplistRow
                 key={r.id}
+                href={r.href}
+                ariaLabel={t("topplista.table.rowAria")}
                 className="flex items-center gap-3 border-b border-[#2a2b33] px-[18px] py-3"
               >
                 <span className={`font-display w-[26px] text-lg font-semibold ${rankColor(i)}`}>
                   {i + 1}
                 </span>
+                <AboveRowLink href={profileHref(r.owner)} ariaLabel={r.owner}>
+                  <Avatar username={r.owner} src={r.ownerAvatar} size={30} />
+                </AboveRowLink>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{r.name}</div>
                   <div className="truncate text-[12.5px] text-muted">
-                    <Link
-                      href={profileHref(r.owner)}
-                      className="text-muted no-underline hover:text-text hover:underline"
-                    >
-                      {r.owner}
-                    </Link>{" "}
+                    <OwnerLink href={profileHref(r.owner)}>{r.owner}</OwnerLink>{" "}
                     {t("landing.leaderboard.rowMeta", {
                       bets: r.bets,
                       hitrate: r.hitrate.toFixed(0),
@@ -235,7 +247,7 @@ export default async function LandingPage() {
                     {formatMoney(r.netto)}
                   </span>
                 </div>
-              </div>
+              </ToplistRow>
             ))
           ) : (
             <div className="px-6 py-10 text-center text-muted">

@@ -137,6 +137,7 @@ export function pendingToDisplayBet(pending: PendingBet): Bet & {
     // Målnotiser avstängda (FEATURES.goalNotify).
     notify_goals: false,
     logged_before_kickoff: null,
+    is_push: false,
     copied_from_bet_id: null,
     copied_from_user_id: null,
     import_source: null,

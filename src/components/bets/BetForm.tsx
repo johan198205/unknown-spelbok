@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/Input";
 import { Panel } from "@/components/ui/Panel";
 import { SearchDropdown } from "@/components/ui/SearchDropdown";
 import { findSport } from "@/lib/sports";
-import { settleOutcome, track } from "@/lib/analytics";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
-import type { Bet, BetResult, Bookmaker, Fixture, Sheet } from "@/lib/types";
+import type { Bet, Bookmaker, Fixture, Sheet } from "@/lib/types";
 import {
   LEAGUES,
   PICK_GROUPS,
@@ -21,6 +21,7 @@ import { ManualMatchFilters, MatchSearch } from "@/components/bets/MatchSearch";
 import { FixtureMatch } from "@/components/bets/FixtureMatch";
 import { BetRowActions } from "@/components/bets/BetRowActions";
 import { LoggedBeforeKickoffIcon } from "@/components/bets/LoggedBeforeKickoff";
+import { SheetSettleControls } from "@/components/bets/SheetSettleControls";
 import { LeagueLogo } from "@/components/bets/LeagueLogo";
 import { ManualMatchLabel, MatchStack } from "@/components/bets/TeamPair";
 import { useLiveFixtures } from "@/hooks/useLiveFixtures";
@@ -37,7 +38,6 @@ import {
 } from "@/lib/bet-settlement";
 import { useAmount, useDisplayPrefs } from "@/components/DisplayPrefsProvider";
 import { useT } from "@/components/TextsProvider";
-import type { TextKey } from "@/lib/texts";
 import {
   amountUnitLabel,
   fromUnits,
@@ -49,8 +49,6 @@ import { stockholmYmd } from "@/lib/stockholm";
 import {
   formatOdds,
   nettoColor,
-  resultLabel,
-  resultTone,
   betNetto,
   cn,
 } from "@/lib/utils";
@@ -177,12 +175,11 @@ export function BetForm({
   }, [sport, matchMode]);
 
   const pickGroups = useMemo(() => {
-    const groups = PICK_GROUPS[sport] || PICK_GROUPS.Fotboll;
-    return groups.map((g) => ({
+    return PICK_GROUPS.map((g) => ({
       label: pickGroupLabel(g.label, t),
       options: g.options.map((o) => ({ value: o, label: o })),
     }));
-  }, [sport, t]);
+  }, [t]);
 
   const leagueOptions = useMemo((): DropdownOption[] => {
     if (apiLeagues.length) {
@@ -377,7 +374,9 @@ export function BetForm({
   return (
     <>
       {hideTrigger ? null : (
-        <Button onClick={() => setOpen(true)}>{t("betform.trigger")}</Button>
+        <Button variant="accent" onClick={() => setOpen(true)}>
+          {t("betform.trigger")}
+        </Button>
       )}
 
       {open ? (
@@ -458,7 +457,7 @@ export function BetForm({
                     <button
                       type="button"
                       onClick={goSearch}
-                      className="text-[13px] font-semibold text-blue hover:text-[#7FB0FF]"
+                      className="text-[13px] font-semibold text-blue hover:text-[#EDEFF7]"
                     >
                       {t("betform.chosen.change")}
                     </button>
@@ -495,7 +494,7 @@ export function BetForm({
                   <button
                     type="button"
                     onClick={goManual}
-                    className="mt-3 text-[13px] font-semibold text-blue hover:text-[#7FB0FF]"
+                    className="mt-3 text-[13px] font-semibold text-blue hover:text-[#EDEFF7]"
                   >
                     {t("betform.search.manual")}
                   </button>
@@ -521,7 +520,7 @@ export function BetForm({
                     <button
                       type="button"
                       onClick={goSearch}
-                      className="mt-3 text-[13px] font-semibold text-blue hover:text-[#7FB0FF]"
+                      className="mt-3 text-[13px] font-semibold text-blue hover:text-[#EDEFF7]"
                     >
                       {t("betform.manual.searchInstead")}
                     </button>
@@ -604,6 +603,7 @@ export function BetForm({
 
             <div className="mt-[18px] flex gap-2.5">
               <Button
+                variant="accent"
                 className="flex-1 py-[13px] text-[15px]"
                 onClick={submit}
                 disabled={loading || !match.trim() || !pick.trim()}
@@ -621,23 +621,6 @@ export function BetForm({
   );
 }
 
-/** Alla rättningar en rad kan sättas till — även för orättade spel. */
-const RESULT_CHOICES: Array<{ value: BetResult; short: TextKey; label: TextKey }> =
-  [
-    { value: "win", short: "betform.row.result.winShort", label: "betform.row.result.win" },
-    { value: "loss", short: "betform.row.result.lossShort", label: "betform.row.result.loss" },
-    { value: "void", short: "betform.row.result.voidShort", label: "betform.row.result.void" },
-    { value: "open", short: "betform.row.result.openShort", label: "betform.row.result.open" },
-  ];
-
-function resultChoiceTone(result: BetResult) {
-  // resultTone("open") är samma grå som inaktivt läge → egen aktiv-ton.
-  if (result === "open") {
-    return { bg: "bg-blue/15", fg: "text-blue", border: "border-blue/45" };
-  }
-  return resultTone(result);
-}
-
 export function BetRow({
   bet,
   canEdit,
@@ -652,31 +635,11 @@ export function BetRow({
   const amount = useAmount();
   const router = useRouter();
   const t = useT();
-  const tone = resultTone(bet.result);
   const netto = betNetto(bet);
   const fixture = fixtureFromBet(bet);
   const showActions = canEdit || canRygga;
   const isLive = isInPlayStatus(fixture?.status);
   const isPending = bet.result === "open";
-
-  async function setResult(result: BetResult) {
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("bets")
-      .update({
-        result,
-        settled_at: result === "open" ? null : new Date().toISOString(),
-        settled_by: result === "open" ? null : "user",
-      })
-      .eq("id", bet.id);
-    if (error) {
-      alert(error.message || t("betform.row.settleError"));
-      return;
-    }
-    const outcome = settleOutcome(result);
-    if (outcome) track({ event: "settle_bet", outcome });
-    router.refresh();
-  }
 
   async function remove() {
     if (!confirm(t("betform.row.confirmDelete"))) return;
@@ -758,42 +721,7 @@ export function BetRow({
         {formatOdds(Number(bet.odds))}
       </td>
       <td className="whitespace-nowrap px-2.5 py-3">
-        {canEdit ? (
-          <div
-            role="group"
-            aria-label={t("betform.row.settleGroup")}
-            className="inline-flex flex-wrap gap-1"
-          >
-            {RESULT_CHOICES.map(({ value, short, label }) => {
-              const active = bet.result === value;
-              const choiceTone = resultChoiceTone(value);
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setResult(value)}
-                  title={t(label)}
-                  aria-label={t(label)}
-                  aria-pressed={active}
-                  className={cn(
-                    "h-[26px] w-[26px] rounded-badge border font-mono-num text-[11px] font-bold transition",
-                    active
-                      ? `${choiceTone.bg} ${choiceTone.fg} ${choiceTone.border}`
-                      : "border-line text-faint hover:border-line-strong hover:text-muted"
-                  )}
-                >
-                  {t(short)}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <span
-            className={`rounded px-2 py-1 font-mono-num text-[10px] font-semibold ${tone.bg} ${tone.fg}`}
-          >
-            {resultLabel(bet.result, t)}
-          </span>
-        )}
+        <SheetSettleControls bet={bet} canEdit={canEdit} showLock={false} />
       </td>
       <td
         className={`whitespace-nowrap px-2.5 py-3 text-right font-mono-num font-semibold ${

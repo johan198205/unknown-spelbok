@@ -60,12 +60,13 @@ export async function PageBodyContent({
   return (
     <section
       className={cn(
-        "mx-auto max-w-[820px] border-t border-line-soft pt-8 text-[15px] leading-[1.7] text-text-soft",
-        "[&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-[24px] [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:text-text first:[&_h2]:mt-0",
-        "[&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:font-display [&_h3]:text-[19px] [&_h3]:font-semibold [&_h3]:text-text",
+        "mx-auto max-w-[820px] border-t border-line-soft pt-8 text-[14.5px] lg:text-[15px] leading-[1.7] text-text-soft",
+        "[&_h2]:mb-3 [&_h2]:mt-9 [&_h2]:font-display [&_h2]:text-[21px] [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:text-text lg:[&_h2]:text-[24px] [&>h2:first-child]:mt-0",
+        "[&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:font-display [&_h3]:text-[17px] [&_h3]:font-semibold [&_h3]:text-text lg:[&_h3]:text-[19px]",
         "[&_p]:my-3 [&_a]:text-win [&_a]:underline [&_strong]:text-text",
         "[&_ul]:my-3 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-5",
-        "[&_blockquote]:my-5 [&_blockquote]:rounded-[12px] [&_blockquote]:border [&_blockquote]:border-win/30 [&_blockquote]:bg-win/[.06] [&_blockquote]:px-5 [&_blockquote]:py-1",
+        // Faktarutan: samma grå ruta som resten av sajtens boxar.
+        "[&_blockquote]:my-6 [&_blockquote]:rounded-[14px] [&_blockquote]:border [&_blockquote]:border-line [&_blockquote]:bg-panel [&_blockquote]:px-5 [&_blockquote]:py-2 [&_blockquote_p]:my-2.5",
         "[&_table]:my-4 [&_table]:w-full [&_table]:text-[14px] [&_td]:border-b [&_td]:border-line-soft [&_td]:py-2 [&_th]:border-b [&_th]:border-line [&_th]:py-2 [&_th]:text-left [&_th]:text-text",
         className
       )}

@@ -604,7 +604,7 @@ function FileStep({
         <button
           type="button"
           onClick={() => void downloadImportTemplate(t)}
-          className="mt-3 text-[13px] font-semibold text-blue hover:text-[#7FB0FF]"
+          className="mt-3 text-[13px] font-semibold text-blue hover:text-[#EDEFF7]"
         >
           {t("import.template.download")}
         </button>

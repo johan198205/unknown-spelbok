@@ -96,7 +96,7 @@ export function MobileAddBetFlow({
   const potential = oddsValid ? stakeValue * (oddsValue - 1) : 0;
   const stakePresets =
     prefs.mode === "units" ? [0.5, 1, 2, 5] : STAKE_PRESETS;
-  const pickOptions = PICKS[sport] || PICKS.Fotboll;
+  const pickOptions = PICKS;
 
   async function save() {
     const stakeProblem = stakeError(stakeValue, prefs, t);
@@ -468,7 +468,7 @@ export function MobileAddBetFlow({
             type="button"
             disabled={loading || !match || !pick}
             onClick={save}
-            className="w-full rounded-[13px] bg-cta py-4 text-[15px] font-bold text-cta-ink disabled:opacity-40"
+            className="w-full rounded-[13px] bg-cta-accent py-4 text-[15px] font-bold text-cta-accent-ink disabled:opacity-40"
           >
             {loading
               ? t("betform.submit.saving")

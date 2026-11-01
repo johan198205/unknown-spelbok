@@ -98,7 +98,7 @@ export function MatchesForYou({
                 </span>
 
                 <span className="shrink-0 text-right">
-                  <span className="block font-mono-num text-[14px] font-semibold text-[#7FB0FF]">
+                  <span className="block font-mono-num text-[14px] font-semibold text-[#EDEFF7]">
                     {Math.round(Number(suggestion.match_score))}
                   </span>
                   <span className="block text-[9.5px] uppercase tracking-[0.1em] text-faint">
