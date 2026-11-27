@@ -74,7 +74,7 @@ export async function SiteHeader() {
           <AppNav items={nav} label={t("header.nav.label")} />
         </div>
 
-        <div className="ml-auto flex min-w-0 items-center gap-2 lg:gap-2.5">
+        <div className="ml-auto flex min-w-0 items-center gap-2 lg:gap-4">
           {profile ? (
             <>
               <span
@@ -87,7 +87,7 @@ export async function SiteHeader() {
               <Link
                 href="/installningar"
                 title={t("header.profile.title")}
-                className="hidden text-right no-underline hover:no-underline lg:block"
+                className="hidden text-right leading-tight no-underline hover:no-underline lg:block"
               >
                 <div className="text-sm font-semibold text-text hover:underline">
                   {profile.username}
@@ -102,17 +102,17 @@ export async function SiteHeader() {
                 href="/installningar"
                 aria-label={t("header.profile.title")}
                 title={t("header.profile.title")}
-                className="shrink-0 no-underline hover:no-underline max-lg:order-1"
+                className="shrink-0 no-underline hover:no-underline max-lg:order-1 lg:-ml-1.5"
               >
                 {profile.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={profile.avatar_url}
                     alt=""
-                    className="h-[34px] w-[34px] rounded-full border border-line-strong object-cover"
+                    className="size-9 rounded-full border border-line-strong object-cover"
                   />
                 ) : (
-                  <div className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-line-strong bg-panel-2 font-display font-semibold text-text">
+                  <div className="flex size-9 items-center justify-center rounded-full border border-line-strong bg-panel-2 font-display font-semibold text-text">
                     {initialOf(profile.username)}
                   </div>
                 )}
@@ -123,7 +123,7 @@ export async function SiteHeader() {
               {profile.role === "admin" ? (
                 <Link
                   href="/admin/anvandare"
-                  className="hidden rounded-[var(--radius-btn-sm)] px-3 lg:block py-1.5 text-[13px] font-semibold text-yellow no-underline hover:bg-yellow/10 hover:text-yellow hover:no-underline"
+                  className="hidden h-9 items-center rounded-[var(--radius-btn-sm)] px-3 text-[13px] lg:flex font-semibold text-yellow no-underline hover:bg-yellow/10 hover:text-yellow hover:no-underline"
                 >
                   {t("header.admin")}
                 </Link>

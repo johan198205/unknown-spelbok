@@ -19,7 +19,7 @@ export function SignOutButton() {
     <button
       type="button"
       onClick={onLogout}
-      className="cursor-pointer rounded-[var(--radius-btn-sm)] border border-line-strong bg-transparent px-3 py-[7px] text-[13px] text-muted transition hover:border-line-hover hover:text-text"
+      className="flex h-9 cursor-pointer items-center rounded-[var(--radius-btn-sm)] border border-line-strong bg-transparent px-3.5 text-[13px] text-muted transition hover:border-line-hover hover:text-text"
     >
       {t("header.logout")}
     </button>

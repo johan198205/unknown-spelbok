@@ -66,6 +66,7 @@ export function DisplayModeToggle({
       aria-label={t("header.displayMode.groupLabel")}
       className={cn(
         "flex items-center gap-0.5 rounded-[var(--radius-btn-sm)] border border-line bg-panel-2 p-0.5",
+        variant === "compact" && "h-9",
         variant === "menu" && "p-1",
         pending && "opacity-70",
         className,
@@ -79,10 +80,10 @@ export function DisplayModeToggle({
           aria-pressed={prefs.mode === opt.value}
           onClick={() => select(opt.value)}
           className={cn(
-            "font-semibold transition-colors",
+            "font-semibold transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-line-hover",
             variant === "menu"
               ? "flex-1 rounded-[7px] py-2.5 text-[14px]"
-              : "min-w-[44px] rounded-[6px] px-2 py-1 text-[12px]",
+              : "h-full min-w-[48px] rounded-[6px] px-2.5 text-[12.5px]",
             prefs.mode === opt.value
               ? variant === "menu"
                 ? "bg-cta text-cta-ink"
