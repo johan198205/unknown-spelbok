@@ -54,6 +54,38 @@ const inputClass =
 const monoInputClass =
   "w-full rounded-[9px] border border-line bg-bg-soft px-3 py-[11px] font-mono-num text-[13.5px] text-text-soft outline-none placeholder:text-dim focus:border-line-hover";
 
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+
+/** Hexfält med färgväljare bredvid. Tomt värde är tillåtet. */
+function ColorInput({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  const v = value.trim();
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        type="color"
+        value={HEX_RE.test(v) ? v : "#26272e"}
+        onChange={(e) => onChange(e.target.value.toUpperCase())}
+        aria-label="Välj färg"
+        className="h-[42px] w-[46px] shrink-0 cursor-pointer rounded-[9px] border border-line bg-bg-soft p-1"
+      />
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={cn(monoInputClass, "text-[12.5px]")}
+      />
+    </div>
+  );
+}
+
 type Draft = {
   id: string | null;
   name: string;
@@ -82,6 +114,7 @@ type Draft = {
   payments: string[];
   fast_payout: boolean;
   brand_color: string;
+  brand_color2: string;
   withdrawal_time: string;
   tracking_url: string;
   tags: string[];
@@ -119,6 +152,7 @@ function toDraft(b: BookmakerRow): Draft {
     payments: b.payments ?? [],
     fast_payout: b.fast_payout,
     brand_color: b.brand_color ?? "",
+    brand_color2: b.brand_color2 ?? "",
     withdrawal_time: b.withdrawal_time ?? "",
     tracking_url: b.tracking_url ?? "",
     tags: b.tags ?? [],
@@ -155,6 +189,7 @@ function newDraft(rank: number): Draft {
     payments: [],
     fast_payout: false,
     brand_color: "",
+    brand_color2: "",
     withdrawal_time: "",
     tracking_url: "",
     tags: [],
@@ -337,6 +372,7 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
         payments: draft.payments,
         fast_payout: draft.fast_payout,
         brand_color: draft.brand_color,
+        brand_color2: draft.brand_color2,
         withdrawal_time: draft.withdrawal_time,
         tracking_url: draft.tracking_url,
         tags: draft.tags,
@@ -628,11 +664,17 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
               />
             </Field>
             <Field label="Brandfärg (hex)">
-              <input
+              <ColorInput
                 value={draft.brand_color}
-                onChange={(e) => patch({ brand_color: e.target.value })}
+                onChange={(v) => patch({ brand_color: v })}
                 placeholder="#26272e"
-                className={cn(monoInputClass, "text-[12.5px]")}
+              />
+            </Field>
+            <Field label="Tona till (hex, valfri)">
+              <ColorInput
+                value={draft.brand_color2}
+                onChange={(v) => patch({ brand_color2: v })}
+                placeholder="Tomt = enfärgad"
               />
             </Field>
           </div>
@@ -838,6 +880,7 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
               minus: draft.minus,
               payments: draft.payments,
               brand_color: draft.brand_color || null,
+              brand_color2: draft.brand_color2 || null,
               license: draft.license || null,
               tracking_url: draft.tracking_url || null,
               fast_payout: draft.fast_payout,

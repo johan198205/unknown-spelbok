@@ -44,6 +44,7 @@ export type BookmakerCardData = {
   minus: string[] | null;
   payments?: string[] | null;
   brand_color?: string | null;
+  brand_color2?: string | null;
   license?: string | null;
   tracking_url: string | null;
   fast_payout?: boolean;
@@ -198,12 +199,22 @@ export function BookmakerCard({
   const bonus2Value = displayText(data.bonus2_value);
   const showBonus2 = !!bonus2Label && !!bonus2Value && !!bonus2Kind(bonus2Label);
 
+  // Vald brandfärg visas exakt; med en andra färg tonas den dit. Utan vald
+  // färg behåller standardgrå sin ljusning.
+  const brand2 = displayText(data.brand_color2);
+  const ownColor = !!displayText(data.brand_color);
   const fallbackBg = {
     backgroundColor: brand,
     backgroundImage: [
       logoUrl ? `url(${logoUrl})` : null,
-      "radial-gradient(120% 90% at 22% 10%, rgba(255,255,255,.22), rgba(255,255,255,0) 62%)",
-      "linear-gradient(165deg, rgba(255,255,255,.10), rgba(0,0,0,.34))",
+      ...(brand2
+        ? [`linear-gradient(165deg, ${brand}, ${brand2})`]
+        : ownColor
+          ? []
+          : [
+              "radial-gradient(120% 90% at 22% 10%, rgba(255,255,255,.22), rgba(255,255,255,0) 62%)",
+              "linear-gradient(165deg, rgba(255,255,255,.10), rgba(0,0,0,.34))",
+            ]),
     ]
       .filter(Boolean)
       .join(", "),

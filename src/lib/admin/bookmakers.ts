@@ -41,6 +41,7 @@ export type BookmakerInput = {
   payments: string[];
   fast_payout: boolean;
   brand_color: string | null;
+  brand_color2?: string | null;
   withdrawal_time: string | null;
   tracking_url: string | null;
   tags?: string[];
@@ -216,6 +217,7 @@ export async function saveBookmaker(input: BookmakerInput): Promise<SaveResult> 
     payments: cleanList(input.payments),
     fast_payout: !!input.fast_payout,
     brand_color: textOrNull(input.brand_color),
+    brand_color2: textOrNull(input.brand_color2),
     withdrawal_time: textOrNull(input.withdrawal_time),
     tracking_url: textOrNull(input.tracking_url),
     tags: cleanList(input.tags),
@@ -242,12 +244,20 @@ export async function saveBookmaker(input: BookmakerInput): Promise<SaveResult> 
       void _skip;
       ({ error } = await supabase.from("bookmakers").update(rest).eq("id", input.id));
     }
+    // Samma sak för andra brandfärgen innan db/bookmaker-brand-gradient.sql.
+    if (error && /brand_color2/.test(error.message) && !payload.brand_color2) {
+      const { brand_color2: _skip, ...rest } = row;
+      void _skip;
+      ({ error } = await supabase.from("bookmakers").update(rest).eq("id", input.id));
+    }
     if (error) {
       return {
         ok: false,
         error: /age_limit/.test(error.message)
           ? "Åldersgränsen kräver db/bookmaker-age-limit.sql — kör den i Supabase först."
-          : writeError(error),
+          : /brand_color2/.test(error.message)
+            ? "Toningen kräver db/bookmaker-brand-gradient.sql — kör den i Supabase först."
+            : writeError(error),
       };
     }
 

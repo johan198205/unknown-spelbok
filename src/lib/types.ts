@@ -372,6 +372,7 @@ export type Database = {
           bonus2_value: string | null
           bonus_value: number | null
           brand_color: string | null
+          brand_color2: string | null
           extra_disclaimer: string | null
           fast_payout: boolean
           hero_filename: string | null
@@ -406,6 +407,7 @@ export type Database = {
           bonus2_value?: string | null
           bonus_value?: number | null
           brand_color?: string | null
+          brand_color2?: string | null
           extra_disclaimer?: string | null
           fast_payout?: boolean
           hero_filename?: string | null
@@ -440,6 +442,7 @@ export type Database = {
           bonus2_value?: string | null
           bonus_value?: number | null
           brand_color?: string | null
+          brand_color2?: string | null
           extra_disclaimer?: string | null
           fast_payout?: boolean
           hero_filename?: string | null
