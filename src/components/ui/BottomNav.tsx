@@ -120,7 +120,12 @@ function TabBody({ tab, active }: { tab: Tab; active: boolean }) {
         pending && !active ? "opacity-70" : null,
       )}
     >
-      <span className={cn("flex", lit && "text-win")}>
+      <span
+        className={cn(
+          "flex rounded-[9px] px-3.5 py-1 transition-colors duration-100",
+          lit && "bg-hover text-win",
+        )}
+      >
         <tab.Icon filled={lit} />
       </span>
       {t(tab.label)}
