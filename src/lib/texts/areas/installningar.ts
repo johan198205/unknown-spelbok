@@ -62,6 +62,36 @@ export default defineTextArea({
     "installningar.errors.invalidCurrency": "Ogiltig valuta.",
     "installningar.errors.unitSize": "Unit-storleken måste vara större än 0.",
     "installningar.errors.notSignedIn": "Du är inte inloggad.",
+
+    // Lösenord
+    "installningar.password.title": "Lösenord",
+    "installningar.password.body":
+      "Vi skickar ett mejl när lösenordet byts, så att du märker om någon annan gör det.",
+    "installningar.password.bodyNoPassword":
+      "Du loggar in med Google. Sätt ett lösenord om du även vill kunna logga in med e-post.",
+    "installningar.password.current": "Nuvarande lösenord",
+    "installningar.password.new": "Nytt lösenord",
+    "installningar.password.confirm": "Upprepa nytt lösenord",
+    "installningar.password.submit": "Byt lösenord",
+    "installningar.password.submitSet": "Sätt lösenord",
+    "installningar.password.saving": "Sparar …",
+    "installningar.password.saved": "Lösenordet är bytt. Vi har skickat en bekräftelse till din e-post.",
+    "installningar.password.wrongCurrent": "Nuvarande lösenord stämmer inte.",
+    "installningar.password.mismatch": "Lösenorden matchar inte.",
+    "installningar.password.tooShort": "Lösenordet måste vara minst 8 tecken.",
+    "installningar.password.forgot": "Glömt ditt nuvarande lösenord?",
+
+    // Avsluta konto
+    "installningar.delete.title": "Avsluta konto",
+    "installningar.delete.body":
+      "Kontot, dina spelböcker, alla spel och dina inlägg på Planket tas bort för gott. Det går inte att ångra.",
+    "installningar.delete.open": "Avsluta mitt konto",
+    "installningar.delete.confirmLabel": "Skriv {word} för att bekräfta",
+    "installningar.delete.confirmWord": "AVSLUTA",
+    "installningar.delete.submit": "Avsluta kontot för gott",
+    "installningar.delete.cancel": "Avbryt",
+    "installningar.delete.deleting": "Avslutar …",
+    "installningar.delete.failed": "Kontot kunde inte avslutas. Kontakta oss så hjälper vi dig.",
   },
   hints: {
     "installningar.hero.kpi.netto": "Nyckeltal i mobilens profilhuvud",
@@ -80,5 +110,8 @@ export default defineTextArea({
     "installningar.display.period": "Avslutar meningen om högsta insats",
     "installningar.errors.invalidMode": "Fel när visningsläget i headern sparas",
     "installningar.errors.unitSize": "Visas både i formuläret och från servern",
+    "installningar.password.bodyNoPassword": "Visas för konton som bara loggar in med Google.",
+    "installningar.delete.confirmLabel": "{word} är bekräftelseordet nedan.",
+    "installningar.delete.confirmWord": "Ordet användaren måste skriva. Versaler spelar ingen roll.",
   },
 });

@@ -8,6 +8,10 @@ import { NotifySettleToggle } from "@/components/bets/NotifySettleToggle";
 import { NotificationSettingsCard } from "@/components/notifications/NotificationSettingsCard";
 import { Badge, Panel } from "@/components/ui/Panel";
 import { SignOutButton } from "@/components/layout/SignOutButton";
+import {
+  ChangePasswordCard,
+  DeleteAccountCard,
+} from "@/components/settings/AccountSecurity";
 import { formatAmount } from "@/lib/display";
 import { getDisplayPrefs } from "@/lib/display-prefs";
 import { getNotificationSettings } from "@/lib/notifications-server";
@@ -16,7 +20,7 @@ import { computeStats, formatRoi, initialOf, nettoColor } from "@/lib/utils";
 import type { Bet, Sheet } from "@/lib/types";
 
 export default async function InstallningarPage() {
-  await requireUser();
+  const user = await requireUser();
   const profile = await getProfile();
   if (!profile) return null;
 
@@ -227,6 +231,19 @@ export default async function InstallningarPage() {
           />
         </div>
       </Panel>
+
+      {user.email ? (
+        <div id="losenord" className="scroll-mt-24">
+          <ChangePasswordCard
+            email={user.email}
+            hasPassword={(user.app_metadata?.providers as string[] | undefined)?.includes("email") ?? false}
+          />
+        </div>
+      ) : null}
+
+      <div id="avsluta" className="scroll-mt-24">
+        <DeleteAccountCard />
+      </div>
     </div>
   );
 }

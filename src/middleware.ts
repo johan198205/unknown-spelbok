@@ -27,6 +27,8 @@ function isMaintenanceExempt(path: string) {
     path.startsWith("/admin") ||
     path.startsWith("/login") ||
     path.startsWith("/registrera") ||
+    path.startsWith("/glomt-losenord") ||
+    path.startsWith("/nytt-losenord") ||
     path.startsWith("/auth") ||
     path.startsWith("/api") ||
     path.startsWith("/go") ||

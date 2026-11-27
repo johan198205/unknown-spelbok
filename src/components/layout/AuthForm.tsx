@@ -239,6 +239,16 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
                 required
                 minLength={6}
               />
+              {mode === "login" ? (
+                <div className="-mt-1.5 text-right">
+                  <Link
+                    href="/glomt-losenord"
+                    className="text-[13px] font-semibold text-muted no-underline hover:text-text hover:underline"
+                  >
+                    {t("auth.forgot.link")}
+                  </Link>
+                </div>
+              ) : null}
 
               {error ? (
                 <div className="rounded-[9px] border border-[rgba(255,92,108,.35)] bg-[rgba(255,92,108,.1)] px-3 py-2.5 text-sm text-[#FF8A96]">

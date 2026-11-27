@@ -4,7 +4,7 @@ export default defineTextArea({
   id: "auth",
   label: "Logga in och registrera",
   description: "Inloggning, registrering och utloggning.",
-  paths: ["/login", "/registrera"],
+  paths: ["/login", "/registrera", "/glomt-losenord", "/nytt-losenord"],
   texts: {
     "auth.brand": "Spelboken",
     "auth.loading": "LADDAR …",
@@ -43,6 +43,29 @@ export default defineTextArea({
     "auth.closed.body":
       "Just nu tar vi inte emot nya konton på {site}. Har du redan ett konto kan du logga in som vanligt.",
     "auth.closed.login": "Logga in",
+
+    // Glömt lösenord
+    "auth.forgot.link": "Glömt lösenord?",
+    "auth.forgot.title": "Glömt lösenord",
+    "auth.forgot.body":
+      "Skriv in e-postadressen du registrerade dig med så skickar vi en länk där du väljer ett nytt lösenord.",
+    "auth.forgot.submit": "Skicka länk",
+    "auth.forgot.sentTitle": "Kolla din inkorg",
+    "auth.forgot.sentBody":
+      "Finns det ett konto för {email} har vi skickat en länk. Den gäller i en timme. Hittar du inte mejlet, kolla skräpposten.",
+    "auth.forgot.back": "Tillbaka till inloggningen",
+
+    // Nytt lösenord (efter länken i mejlet)
+    "auth.reset.title": "Välj nytt lösenord",
+    "auth.reset.body": "Minst 8 tecken. Du är inloggad direkt när det är sparat.",
+    "auth.reset.password": "Nytt lösenord",
+    "auth.reset.confirm": "Upprepa lösenordet",
+    "auth.reset.submit": "Spara lösenord",
+    "auth.reset.mismatch": "Lösenorden matchar inte.",
+    "auth.reset.tooShort": "Lösenordet måste vara minst 8 tecken.",
+
+    "auth.link.expired":
+      "Länken har gått ut eller redan använts. Be om en ny så skickar vi den direkt.",
   },
   hints: {
     "auth.brand": "Skärmläsartext på loggan ovanför formuläret.",
@@ -62,5 +85,9 @@ export default defineTextArea({
     "auth.back": "Länken under formuläret.",
     "auth.closed.badge": "Etiketten överst i rutan när registreringen är stängd.",
     "auth.closed.body": "{site} är sajtens namn från inställningarna.",
+    "auth.forgot.link": "Länken under lösenordsfältet på /login.",
+    "auth.forgot.sentBody": "{email} är adressen användaren skrev in.",
+    "auth.reset.body": "Sidan man kommer till från länken i mejlet om glömt lösenord.",
+    "auth.link.expired": "Visas när länken i ett mejl är för gammal eller redan använd.",
   },
 });
