@@ -631,3 +631,50 @@
     font-weight: 600;
   }
 }
+
+/* WYSIWYG i admin (RichTextEditor). Samma uttryck som texten på sajten:
+   H2/H3, listor, länkar och citat som faktaruta. */
+.rte-content .ProseMirror {
+  outline: none;
+  min-height: inherit;
+  color: var(--text-soft);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.rte-content .ProseMirror > * + * { margin-top: 0.85em; }
+.rte-content .ProseMirror h2 {
+  margin-top: 1.4em;
+  font-family: var(--font-display, inherit);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+}
+.rte-content .ProseMirror h3 {
+  margin-top: 1.2em;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+}
+.rte-content .ProseMirror > :first-child { margin-top: 0; }
+.rte-content .ProseMirror strong { color: var(--text); font-weight: 700; }
+.rte-content .ProseMirror a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.rte-content .ProseMirror ul { list-style: disc; padding-left: 1.4em; }
+.rte-content .ProseMirror ol { list-style: decimal; padding-left: 1.4em; }
+.rte-content .ProseMirror li + li { margin-top: 0.3em; }
+.rte-content .ProseMirror li p { margin: 0; }
+.rte-content .ProseMirror blockquote {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel-2);
+  padding: 4px 20px;
+}
+.rte-content .ProseMirror blockquote p { margin: 10px 0; }
+.rte-content .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--faint);
+}

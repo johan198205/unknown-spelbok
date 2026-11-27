@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { AboutSectionsEditor } from "@/components/admin/AboutSectionsEditor";
 import { ContactSectionsEditor } from "@/components/admin/ContactSectionsEditor";
 import { IntroSectionsEditor } from "@/components/admin/IntroSectionsEditor";
 import { LandingSectionsEditor } from "@/components/admin/LandingSectionsEditor";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { Switch } from "@/components/ui/Switch";
 import { deletePage, publishPage, savePage, type PageDraft } from "@/lib/admin/pages";
 import {
@@ -36,18 +35,6 @@ import {
 import { cn, slugify } from "@/lib/utils";
 import type { Page } from "@/lib/types";
 
-const TOOLS = [
-  { key: "h2", label: "H2" },
-  { key: "h3", label: "H3" },
-  { key: "bold", label: "B" },
-  { key: "italic", label: "I" },
-  { key: "link", label: "Länk" },
-  { key: "list", label: "Lista" },
-  { key: "quote", label: "Citat" },
-] as const;
-
-type ToolKey = (typeof TOOLS)[number]["key"];
-
 function fmtTime(iso: string | null) {
   if (!iso) return "–";
   return new Date(iso).toLocaleTimeString("sv-SE", {
@@ -59,7 +46,6 @@ function fmtTime(iso: string | null) {
 
 export function PageEditor({ page }: { page: Page }) {
   const router = useRouter();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isLanding = page.slug === "startsida";
   const isAbout = page.slug === "om-oss";
   const isContact = page.slug === "kontakt";
@@ -114,7 +100,6 @@ export function PageEditor({ page }: { page: Page }) {
   );
   const [published, setPublished] = useState(page.published);
   const [slugTouched, setSlugTouched] = useState(false);
-  const [tab, setTab] = useState<"write" | "preview">("write");
   const [savedAt, setSavedAt] = useState<string | null>(page.updated_at);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -177,79 +162,6 @@ export function PageEditor({ page }: { page: Page }) {
       title: value,
       slug: lockedSlug || slugTouched ? d.slug : slugify(value),
     }));
-  }
-
-  function applyTool(kind: ToolKey) {
-    const el = textareaRef.current;
-    if (!el) return;
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    const value = draft.content;
-    const selected = value.slice(start, end);
-
-    const linePrefix = (prefix: string, fallback: string) => {
-      const body = selected || fallback;
-      return {
-        text: body
-          .split("\n")
-          .map((line) => `${prefix}${line}`)
-          .join("\n"),
-        from: prefix.length,
-        to: prefix.length + body.split("\n")[0].length,
-      };
-    };
-    const wrap = (marker: string, fallback: string) => {
-      const body = selected || fallback;
-      return {
-        text: `${marker}${body}${marker}`,
-        from: marker.length,
-        to: marker.length + body.length,
-      };
-    };
-
-    let piece: { text: string; from: number; to: number };
-    switch (kind) {
-      case "h2":
-        piece = linePrefix("## ", "Rubrik");
-        break;
-      case "h3":
-        piece = linePrefix("### ", "Rubrik");
-        break;
-      case "bold":
-        piece = wrap("**", "fet text");
-        break;
-      case "italic":
-        piece = wrap("*", "kursiv text");
-        break;
-      case "list":
-        piece = linePrefix("- ", "Punkt");
-        break;
-      case "quote":
-        piece = linePrefix("> ", "Citat");
-        break;
-      case "link": {
-        const body = selected || "länktext";
-        piece = {
-          text: `[${body}](https://)`,
-          from: body.length + 3,
-          to: body.length + 11,
-        };
-        break;
-      }
-    }
-
-    const blockTool =
-      kind === "h2" || kind === "h3" || kind === "list" || kind === "quote";
-    const lead = blockTool && start > 0 && value[start - 1] !== "\n" ? "\n" : "";
-    patch({
-      content: `${value.slice(0, start)}${lead}${piece.text}${value.slice(end)}`,
-    });
-
-    const base = start + lead.length;
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(base + piece.from, base + piece.to);
-    });
   }
 
   const seoTitle = draft.seo_title || draft.title;
@@ -316,59 +228,13 @@ export function PageEditor({ page }: { page: Page }) {
         ) : isContact ? (
           <ContactSectionsEditor value={contact} onChange={patchContact} />
         ) : (
-          <div className="overflow-hidden rounded-[14px] border border-line bg-panel">
-            <div className="flex flex-wrap items-center gap-1 border-b border-line-soft px-3 py-2.5">
-              {TOOLS.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => applyTool(t.key)}
-                  className="h-[30px] min-w-8 rounded-[7px] border border-line bg-transparent px-2.5 text-[12.5px] font-semibold text-text-soft hover:bg-hover2"
-                >
-                  {t.label}
-                </button>
-              ))}
-              <div className="ml-auto flex gap-[3px] rounded-[9px] border border-line-soft bg-bg-soft p-[3px]">
-                {(
-                  [
-                    { key: "write", label: "Redigera" },
-                    { key: "preview", label: "Förhandsgranska" },
-                  ] as const
-                ).map((t) => (
-                  <button
-                    key={t.key}
-                    type="button"
-                    onClick={() => setTab(t.key)}
-                    className={cn(
-                      "rounded-[7px] px-3.5 py-1.5 text-[12.5px] font-semibold",
-                      tab === t.key
-                        ? "bg-panel-2 text-text"
-                        : "bg-transparent text-muted"
-                    )}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {tab === "write" ? (
-              <textarea
-                ref={textareaRef}
-                value={draft.content}
-                onChange={(e) => patch({ content: e.target.value })}
-                rows={22}
-                placeholder="Skriv innehållet i markdown …"
-                className="font-mono-num w-full resize-y border-0 bg-transparent p-[18px] text-[13.5px] leading-[1.75] text-text-soft outline-none"
-              />
-            ) : (
-              <div className="prose prose-invert max-w-none px-[26px] py-[22px] text-[#C3CBDB] [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-text [&_a]:text-blue [&_code]:font-mono-num">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {draft.content || "_Inget innehåll ännu._"}
-                </ReactMarkdown>
-              </div>
-            )}
-          </div>
+          <RichTextEditor
+            value={draft.content}
+            onChange={(content) => patch({ content })}
+            placeholder="Skriv sidans innehåll …"
+            minHeight={460}
+            className="rounded-[14px] border border-line bg-panel"
+          />
         )}
       </div>
 

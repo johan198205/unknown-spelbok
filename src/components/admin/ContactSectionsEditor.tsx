@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import type { ContactChannel, ContactContent } from "@/lib/contact-content";
 
 const fieldClass =
@@ -189,7 +190,7 @@ export function ContactSectionsEditor({
 
       <SectionCard
         title="Ansvarsfullt spelande"
-        hint="Brödtexten stödjer markdown (länkar, fetstil)."
+        hint="Brödtexten kan ha länkar och fetstil."
       >
         <Field label="Badge">
           <input
@@ -199,11 +200,11 @@ export function ContactSectionsEditor({
           />
         </Field>
         <Field label="Text">
-          <textarea
+          <RichTextEditor
             value={value.noticeBody}
-            onChange={(e) => patch({ noticeBody: e.target.value })}
-            rows={4}
-            className={`${fieldClass} resize-y leading-[1.5] text-text-soft`}
+            onChange={(noticeBody) => patch({ noticeBody })}
+            minHeight={120}
+            className="rounded-[10px] border border-line bg-bg-soft"
           />
         </Field>
       </SectionCard>

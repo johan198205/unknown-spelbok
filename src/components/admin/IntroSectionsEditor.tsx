@@ -1,5 +1,6 @@
 "use client";
 
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { Switch } from "@/components/ui/Switch";
 import type { PageIntroContent } from "@/lib/page-intro";
 
@@ -67,20 +68,15 @@ export function IntroSectionsEditor({
               Text under innehållet
             </div>
             <p className="mt-1 text-[12.5px] text-muted">
-              Längre SEO-text längst ner på sidan, i markdown.{" "}
-              <code className="font-mono-num">## Rubrik</code> blir H2,{" "}
-              <code className="font-mono-num">### Rubrik</code> H3,{" "}
-              <code className="font-mono-num">- punkt</code> en punktlista och{" "}
-              <code className="font-mono-num">&gt; text</code> en faktaruta.
-              Tomt fält = ingen sektion.
+              Längre SEO-text längst ner på sidan. Citat-knappen gör en
+              faktaruta. Tomt fält = ingen sektion.
             </p>
           </div>
-          <textarea
+          <RichTextEditor
             value={value.body}
-            onChange={(e) => patch({ body: e.target.value })}
-            rows={18}
-            placeholder={"## Så väljer du spelbolag\n\nSkriv texten här …"}
-            className="font-mono-num w-full resize-y border-0 bg-transparent p-[18px] text-[13.5px] leading-[1.75] text-text-soft outline-none"
+            onChange={(body) => patch({ body })}
+            placeholder="Skriv texten här …"
+            minHeight={380}
           />
         </div>
       ) : null}
