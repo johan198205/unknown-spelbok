@@ -29,12 +29,21 @@ export type TeamStatsResponse = {
   fixtures?: {
     played?: { home?: number | null; away?: number | null; total?: number | null };
   };
+  /** Hockey-API:t (v1) säger games/all där fotbollen säger fixtures/total. */
+  games?: {
+    played?: { home?: number | null; away?: number | null; all?: number | null };
+  };
   goals?: {
     for?: {
-      average?: { home?: string | null; away?: string | null; total?: string | null };
+      average?: {
+        home?: string | null;
+        away?: string | null;
+        total?: string | null;
+        all?: string | null;
+      };
     };
     against?: {
-      average?: { total?: string | null };
+      average?: { total?: string | null; all?: string | null };
     };
   };
   clean_sheet?: { total?: number | null };
@@ -86,14 +95,20 @@ export function teamStatsMetrics(
   const metrics: SignalMetrics = {};
   if (!stats) return { metrics, matchesPlayed: 0 };
 
-  const played = num(stats.fixtures?.played?.total) ?? 0;
+  const playedBlock = stats.fixtures?.played ?? stats.games?.played;
+  const played =
+    num(stats.fixtures?.played?.total) ?? num(stats.games?.played?.all) ?? 0;
+  // API:t svarar "0.0" i snitt även utan en enda spelad match. Det är
+  // saknad data, inte ett lag som aldrig gör mål.
+  if (!played) return { metrics, matchesPlayed: 0 };
   const venuePlayed =
-    side === "home"
-      ? num(stats.fixtures?.played?.home)
-      : num(stats.fixtures?.played?.away);
+    side === "home" ? num(playedBlock?.home) : num(playedBlock?.away);
 
-  const avgFor = num(stats.goals?.for?.average?.total);
-  const avgAgainst = num(stats.goals?.against?.average?.total);
+  const avgFor =
+    num(stats.goals?.for?.average?.total) ?? num(stats.goals?.for?.average?.all);
+  const avgAgainst =
+    num(stats.goals?.against?.average?.total) ??
+    num(stats.goals?.against?.average?.all);
   const avgForVenue =
     side === "home"
       ? num(stats.goals?.for?.average?.home)

@@ -322,6 +322,7 @@ export function createApiSportsClient(config: ApiSportsConfig): ApiSportsClient 
     const items: T[] = [];
     let page = 1;
     let total = 1;
+    let guessedPage = false;
     // /fixtures?ids= är inte paginerat — skickar man page dit svarar API:et
     // "The Page field do not exist." och hela batchen går förlorad.
     // v1-API:erna (hockey, basket …) pagar inte och svarar med fel på
@@ -330,10 +331,19 @@ export function createApiSportsClient(config: ApiSportsConfig): ApiSportsClient 
       params.ids === undefined && /\/\/v3\./.test(config.baseUrl);
 
     while (page <= total && page <= MAX_API_PAGES) {
-      const json = await fetchPage(
-        path,
-        page === 1 && total === 1 ? params : { ...params, page }
-      );
+      let json: Awaited<ReturnType<typeof fetchPage>>;
+      try {
+        json = await fetchPage(
+          path,
+          page === 1 && total === 1 ? params : { ...params, page }
+        );
+      } catch (err) {
+        // Gissad extrasida mot ett endpoint utan paginering (/teams med
+        // exakt 20 lag, som Premier League): det vi har är allt som finns.
+        if (guessedPage && /page field/i.test(String((err as Error)?.message))) break;
+        throw err;
+      }
+      guessedPage = false;
       const batch = (json.response ?? []) as T[];
       items.push(...batch);
       if (!pageable) break;
@@ -342,6 +352,7 @@ export function createApiSportsClient(config: ApiSportsConfig): ApiSportsClient 
       // API-Football sätter ibland paging.total = 1 trots fler sidor à 20.
       if (reported <= 1 && batch.length === API_PAGE_SIZE && page < MAX_API_PAGES) {
         total = page + 1;
+        guessedPage = true;
       }
       page += 1;
     }

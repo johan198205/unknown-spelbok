@@ -4,8 +4,11 @@
  * Körs 1 gång/dygn (se db/cron.sql). Två lägen:
  *
  *   ?sport=football (standard)
- *     Säsongens matcher (+ lag om de saknas) för varje aktiv liga i
- *     active_leagues.
+ *     Alla fotbollsmatcher för idag och de närmaste dagarna, precis som
+ *     övriga sporter. Därtill hela säsongen (+ lag om de saknas) för varje
+ *     aktiv liga i active_leagues. Utan datumsynken innehöll cachen bara de
+ *     ligorna — när Allsvenskan tog slut fanns ingen fotboll alls att föreslå
+ *     eller räkna signaler på.
  *
  *   ?sport=hockey|basketball|… (övriga sporter i sports.ts)
  *     Alla matcher i sporten för idag och de närmaste dagarna
@@ -69,6 +72,40 @@ function stockholmToday() {
   }).format(new Date());
 }
 
+/** Alla matcher i sporten för idag + `days` dygn framåt, ett anrop per dygn. */
+async function upsertUpcoming(
+  supabase: ReturnType<typeof createServiceClient>,
+  api: ReturnType<typeof clientForSport>,
+  sport: SportSlug,
+  days: number,
+  perDay: Record<string, number>
+): Promise<number> {
+  let upserted = 0;
+  const today = stockholmToday();
+  for (let i = 0; i <= days; i++) {
+    const ymd = addDays(today, i);
+    const games = await fetchGamesByDate(api, sport, ymd);
+    const now = new Date().toISOString();
+    const rows = games.map((g) => mapFixtureRow(g, sport, now));
+    for (let j = 0; j < rows.length; j += 200) {
+      const { error } = await supabase
+        .from("fixtures")
+        .upsert(rows.slice(j, j + 200), { onConflict: "fixture_id" });
+      if (error) throw new Error(`fixtures upsert: ${error.message}`);
+    }
+    perDay[ymd] = rows.length;
+    upserted += rows.length;
+  }
+  return upserted;
+}
+
+function daysParam(url: URL) {
+  return Math.min(
+    MAX_DAYS_AHEAD,
+    Math.max(0, Number(url.searchParams.get("days") ?? DEFAULT_DAYS_AHEAD) || 0)
+  );
+}
+
 /** Kommande dygn för en sport utan active_leagues (allt i sporten). */
 async function syncUpcoming(sport: SportSlug, days: number) {
   const startedAt = Date.now();
@@ -79,21 +116,7 @@ async function syncUpcoming(sport: SportSlug, days: number) {
   let upserted = 0;
 
   try {
-    const today = stockholmToday();
-    for (let i = 0; i <= days; i++) {
-      const ymd = addDays(today, i);
-      const games = await fetchGamesByDate(api, sport, ymd);
-      const now = new Date().toISOString();
-      const rows = games.map((g) => mapFixtureRow(g, sport, now));
-      for (let j = 0; j < rows.length; j += 200) {
-        const { error } = await supabase
-          .from("fixtures")
-          .upsert(rows.slice(j, j + 200), { onConflict: "fixture_id" });
-        if (error) throw new Error(`fixtures upsert: ${error.message}`);
-      }
-      perDay[ymd] = rows.length;
-      upserted += rows.length;
-    }
+    upserted = await upsertUpcoming(supabase, api, sport, days, perDay);
 
     await finishSyncLog(supabase, logId, {
       ok: true,
@@ -134,11 +157,7 @@ export async function handleSyncFixtures(req: Request) {
   const forceTeams = url.searchParams.get("teams") === "1";
 
   if (sportFilter !== "football") {
-    const days = Math.min(
-      MAX_DAYS_AHEAD,
-      Math.max(0, Number(url.searchParams.get("days") ?? DEFAULT_DAYS_AHEAD) || 0)
-    );
-    return syncUpcoming(sportFilter, days);
+    return syncUpcoming(sportFilter, daysParam(url));
   }
 
   let logId: string | null = null;
@@ -160,14 +179,18 @@ export async function handleSyncFixtures(req: Request) {
     if (leagueError) throw new Error(leagueError.message);
 
     const active = (leagues ?? []) as ActiveLeague[];
-    if (!active.length) {
-      await finishSyncLog(supabase, logId, {
-        ok: true,
-        requests: 0,
-        meta: { skipped: "no_active_leagues" },
-      });
-      return json({ ok: true, upserted: 0, requests: 0, ms: Date.now() - startedAt });
-    }
+
+    // Datumsynken först: den är det som ger dagens matcher. Säsongssynken
+    // nedan fyller bakåt (slutresultat till signalerna) för valda ligor.
+    const perDay: Record<string, number> = {};
+    meta.days = perDay;
+    upserted += await upsertUpcoming(
+      supabase,
+      api,
+      sportFilter,
+      daysParam(url),
+      perDay
+    );
 
     for (const league of active) {
       const leagueMeta: Record<string, unknown> = {

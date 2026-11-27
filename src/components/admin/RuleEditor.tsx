@@ -618,6 +618,9 @@ function PreviewPanel({ preview }: { preview: PreviewResult }) {
               </p>
             ) : null}
 
+            {/* Stoppad av spärren: villkoren prövades inte, så ingen bock
+                eller kryss — en grön bock här såg ut som en träff. */}
+            {match.skipped === "min_matches" ? null : (
             <div className="mt-2 space-y-1">
               {match.conditions.map((condition, index) => (
                 <div
@@ -651,6 +654,7 @@ function PreviewPanel({ preview }: { preview: PreviewResult }) {
                 </div>
               ))}
             </div>
+            )}
           </div>
         ))}
       </div>

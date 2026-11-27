@@ -28,6 +28,7 @@ import {
   MIN_SEGMENT_BETS,
   MIN_SHEET_SETTLED_BETS,
   MIN_TOTAL_SETTLED_BETS,
+  signalSportOf,
   sportSlugOf,
   suggestionsForUser,
   toSuggestionRow,
@@ -375,7 +376,10 @@ export async function handleGenerateDailySuggestions(req: Request) {
     // Signaler beräknas BARA för ligor där någon har ett etablerat segment.
     // Att räkna på alla dagens matcher hade kostat tusentals API-anrop för
     // data ingen tittar på.
-    const relevantLeagueIds = new Set<number>();
+    // Nycklat på sport + liga: liga-id är bara unika inom en sport, och
+    // volleybollens Superleague delar id 132 med argentinska Primera C.
+    const leagueKey = (sport: string, leagueId: number) => `${sport}:${leagueId}`;
+    const relevantLeagueIds = new Set<string>();
     const relevantLeagueNames = new Set<string>();
     // Följer samma tröskel som poängsättningen. Utan det hade en dry-run med
     // minSegment=1 sänkt poängspärren men inte det här filtret, och
@@ -387,10 +391,12 @@ export async function handleGenerateDailySuggestions(req: Request) {
           segment.established ||
           (effectiveMinSegment !== null && segment.bets >= effectiveMinSegment);
         if (!counts) continue;
+        const sport = signalSportOf(segment.sport);
+        if (!sport) continue;
         if (segment.league_id != null) {
-          relevantLeagueIds.add(Number(segment.league_id));
+          relevantLeagueIds.add(leagueKey(sport, Number(segment.league_id)));
         } else {
-          relevantLeagueNames.add(segment.league_name.trim().toLowerCase());
+          relevantLeagueNames.add(`${sport}:${segment.league_name.trim().toLowerCase()}`);
         }
       }
     }
@@ -404,24 +410,27 @@ export async function handleGenerateDailySuggestions(req: Request) {
     // så kostnadsdisciplinen som regeln skyddade står kvar.
     const { data: syncedLeagues } = await supabase
       .from("active_leagues")
-      .select("league_id")
+      .select("sport, league_id")
       .eq("active", true);
     const syncedLeagueIds = new Set(
-      ((syncedLeagues ?? []) as { league_id: number }[]).map((l) =>
-        Number(l.league_id)
+      ((syncedLeagues ?? []) as { sport: string; league_id: number }[]).map(
+        (l) => leagueKey(l.sport, Number(l.league_id))
       )
     );
     summary.syncedLeagues = syncedLeagueIds.size;
 
     const signalFixtures = fixtures.filter((f) => {
+      const sport = signalSportOf(f.sport);
+      if (!sport) return false;
       if (f.league_id != null) {
-        if (relevantLeagueIds.has(Number(f.league_id))) return true;
-        if (syncedLeagueIds.has(Number(f.league_id))) return true;
+        const key = leagueKey(sport, Number(f.league_id));
+        if (relevantLeagueIds.has(key)) return true;
+        if (syncedLeagueIds.has(key)) return true;
       }
       const name = (f.league_name || "").trim().toLowerCase();
       // Tvetydiga liganamn matchar ingen profil ändå — beräkna inte på dem.
       if (!name || thresholds.ambiguousLeagueNames?.has(name)) return false;
-      return relevantLeagueNames.has(name);
+      return relevantLeagueNames.has(`${sport}:${name}`);
     });
 
     const { signals, summary: signalSummary } = await computeFixtureSignals(

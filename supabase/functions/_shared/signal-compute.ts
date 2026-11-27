@@ -24,7 +24,8 @@ import {
   type TeamStatsResponse,
 } from "./signal-metrics.ts";
 import type { SignalMetrics } from "./signals.ts";
-import type { CandidateFixture } from "./suggest.ts";
+import { signalSportOf, type CandidateFixture } from "./suggest.ts";
+import { normalizeGame } from "./sport-games.ts";
 
 /** Tak per körning så en dålig dag inte bränner hela kvoten. */
 const MAX_FIXTURES_PER_RUN = 60;
@@ -198,11 +199,13 @@ export async function computeFixtureSignals(
       summary.skippedForTime += 1;
       continue;
     }
-    const sport: SportSlug =
-      (fixture.sport ?? "").toLowerCase().includes("hockey") ||
-      (fixture.sport ?? "").toLowerCase() === "ishockey"
-        ? "hockey"
-        : "football";
+    const sport: SportSlug | null = signalSportOf(fixture.sport);
+    if (!sport) {
+      // Andra sporter har inga signalfält. Att slå dem mot fotbolls-API:t
+      // gav ett annat lag med samma id och nollor som såg ut som data.
+      fail("unsupported_sport");
+      continue;
+    }
     const leagueId = fixture.league_id;
     const homeId = fixture.home_team_id;
     const awayId = fixture.away_team_id;
@@ -258,10 +261,21 @@ export async function computeFixtureSignals(
         h2hKey(sport, homeId, awayId, ymd),
         async () => {
           await sleep(CALL_DELAY_MS);
-          return await api.get<H2hFixture>("/fixtures/headtohead", {
-            h2h: `${homeId}-${awayId}`,
-            last: 5,
-          });
+          if (sport === "football") {
+            return await api.get<H2hFixture>("/fixtures/headtohead", {
+              h2h: `${homeId}-${awayId}`,
+              last: 5,
+            });
+          }
+          // Hockey-API:t har /games/h2h utan last-parameter. Normaliseras
+          // till fotbollens form så h2hMetrics kan läsa båda.
+          const games = (
+            await api.get<unknown>("/games/h2h", { h2h: `${homeId}-${awayId}` })
+          ).map((raw) => normalizeGame(sport, raw));
+          games.sort((a, b) =>
+            String(b.fixture?.date ?? "").localeCompare(String(a.fixture?.date ?? ""))
+          );
+          return games.slice(0, 5) as unknown as H2hFixture[];
         },
         stats
       );

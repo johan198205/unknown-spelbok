@@ -134,6 +134,20 @@ export function sportSlugOf(raw: string | null | undefined): string {
 }
 
 /**
+ * Sporten signalmotorn kan räkna på, eller null. Till skillnad från
+ * sportSlugOf faller okända sporter inte tillbaka på fotboll: en
+ * volleybollmatch slagen mot fotbolls-API:t ger ett annat lag med samma id.
+ */
+export function signalSportOf(
+  raw: string | null | undefined
+): "football" | "hockey" | null {
+  const sport = normalizeSport(raw);
+  if (sport === "Fotboll") return "football";
+  if (sport === "Ishockey") return "hockey";
+  return null;
+}
+
+/**
  * Manuellt inskrivna spel saknar league_id, så namnet är enda kopplingen.
  * Det duger för unika namn ("Allsvenskan") men inte för generiska: ett
  * engelskt Premier League-spel ska inte matcha en vitrysk match med samma
