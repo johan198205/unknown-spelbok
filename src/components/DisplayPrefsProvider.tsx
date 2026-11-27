@@ -4,7 +4,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useState,
   type ReactNode,
 } from "react";
@@ -34,12 +33,14 @@ export function DisplayPrefsProvider({
   value: DisplayPrefs;
   children: ReactNode;
 }) {
+  const [seed, setSeed] = useState(value);
   const [prefs, setPrefs] = useState(value);
 
   // Nästa navigation / refresh levererar serverns sanning — synka då.
-  useEffect(() => {
+  if (seed !== value) {
+    setSeed(value);
     setPrefs(value);
-  }, [value]);
+  }
 
   const setMode = useCallback((mode: DisplayMode) => {
     setPrefs((prev) => (prev.mode === mode ? prev : { ...prev, mode }));

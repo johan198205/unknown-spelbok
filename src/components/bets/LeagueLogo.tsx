@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   leagueInitials,
   leagueLogoUrl,
@@ -27,12 +27,10 @@ export function LeagueLogo({
   className,
 }: LeagueLogoProps) {
   const resolved = leagueLogoUrl(src, leagueId, sport);
-  const [failed, setFailed] = useState(false);
+  // Kopplat till adressen: byts loggan blir ett tidigare fel ogiltigt.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = failedSrc != null && failedSrc === resolved;
   const initials = leagueInitials(name);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [resolved]);
 
   if (!resolved || failed) {
     return (
@@ -70,7 +68,7 @@ export function LeagueLogo({
         className
       )}
       style={{ width: size, height: size }}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(resolved)}
     />
   );
 }

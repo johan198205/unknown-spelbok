@@ -33,11 +33,15 @@ export function BannerHtml({
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const viewLoggedRef = useRef(false);
   const clickLoggedRef = useRef(false);
-  const [size, setSize] = useState<{ width: number; height: number } | null>(
-    null
-  );
+  // Mätningen gäller bara det dokument den gjordes för; nytt innehåll mäts om.
+  const [measured, setMeasured] = useState<{
+    doc: string;
+    width: number;
+    height: number;
+  } | null>(null);
 
   const srcDoc = useMemo(() => bannerHtmlDocument(html), [html]);
+  const size = measured && measured.doc === srcDoc ? measured : null;
 
   // Exakt en visning och ett klick per banner och sidvisning. Spärrarna släpper
   // när bannern byts eller besökaren navigerar vidare.
@@ -48,8 +52,6 @@ export function BannerHtml({
 
   // Sandlådan saknar same-origin — storleken kommer via postMessage från snutten.
   useEffect(() => {
-    setSize(null);
-
     function onMessage(event: MessageEvent) {
       if (event.source !== frameRef.current?.contentWindow) return;
       const data = event.data;
@@ -57,7 +59,8 @@ export function BannerHtml({
       const nextH = Number(data.height);
       const nextW = Number(data.width);
       if (!Number.isFinite(nextH) || nextH <= 0) return;
-      setSize({
+      setMeasured({
+        doc: srcDoc,
         height: Math.ceil(nextH),
         width: Number.isFinite(nextW) && nextW > 0 ? Math.ceil(nextW) : 0,
       });

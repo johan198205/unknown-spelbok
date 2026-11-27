@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/TextsProvider";
+import { useHasMounted } from "@/lib/hooks/useOnlineStatus";
 
 const DISMISS_KEY = "spelbok.install.dismissedAt";
 const DISMISS_DAYS = 14;
@@ -39,7 +40,8 @@ function wasDismissedRecently() {
 export function InstallPrompt({ betCount }: { betCount: number }) {
   const t = useT();
   const deferred = useRef<BeforeInstallPromptEvent | null>(null);
-  const [visible, setVisible] = useState(false);
+  const mounted = useHasMounted();
+  const [hidden, setHidden] = useState(false);
   const [iosHelp, setIosHelp] = useState(false);
 
   useEffect(() => {
@@ -53,11 +55,12 @@ export function InstallPrompt({ betCount }: { betCount: number }) {
     return () => window.removeEventListener("beforeinstallprompt", onBip);
   }, []);
 
-  useEffect(() => {
-    if (isStandalone() || wasDismissedRecently()) return;
-    if (betCount < 3) return;
-    setVisible(true);
-  }, [betCount]);
+  const visible =
+    mounted &&
+    !hidden &&
+    betCount >= 3 &&
+    !isStandalone() &&
+    !wasDismissedRecently();
 
   function dismiss() {
     try {
@@ -65,7 +68,7 @@ export function InstallPrompt({ betCount }: { betCount: number }) {
     } catch {
       /* ignore */
     }
-    setVisible(false);
+    setHidden(true);
     setIosHelp(false);
   }
 
@@ -75,7 +78,7 @@ export function InstallPrompt({ betCount }: { betCount: number }) {
       const choice = await deferred.current.userChoice;
       deferred.current = null;
       if (choice.outcome === "accepted") {
-        setVisible(false);
+        setHidden(true);
         return;
       }
       dismiss();

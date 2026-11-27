@@ -63,6 +63,8 @@ type MatchMode = "search" | "manual" | "chosen";
 function sportToApiSlug(sport: string) {
   return findSport(sport)?.slug ?? null;
 }
+/** Stabil tom lista, så att memo på ligorna inte räknas om i onödan. */
+const NO_LEAGUES: LeagueOption[] = [];
 
 function leagueOptionIcon(name: string, logo: string | null, id?: number | null) {
   return (
@@ -136,7 +138,16 @@ export function BetForm({
     prefillFixture?.kickoff ?? null
   );
   const [ymd, setYmd] = useState(stockholmYmd());
-  const [apiLeagues, setApiLeagues] = useState<LeagueOption[]>([]);
+  const [fetchedLeagues, setFetchedLeagues] = useState<{
+    slug: string;
+    leagues: LeagueOption[];
+  } | null>(null);
+  // Ligorna gäller bara sporten de hämtades för, och bara vid manuell match.
+  const leagueSlug = matchMode === "manual" ? sportToApiSlug(sport || "Fotboll") : null;
+  const apiLeagues =
+    leagueSlug && fetchedLeagues?.slug === leagueSlug
+      ? fetchedLeagues.leagues
+      : NO_LEAGUES;
 
   useEffect(() => {
     if (!open) return;
@@ -154,25 +165,25 @@ export function BetForm({
   }, [open]);
 
   useEffect(() => {
-    const slug = sportToApiSlug(sport || "Fotboll");
-    if (!slug || matchMode !== "manual") {
-      setApiLeagues([]);
-      return;
-    }
+    const slug = leagueSlug;
+    if (!slug) return;
     let cancelled = false;
     fetch(`/api/leagues?sport=${slug}`, { cache: "force-cache" })
       .then((res) => res.json())
       .then((json) => {
         if (cancelled) return;
-        setApiLeagues(Array.isArray(json.leagues) ? json.leagues : []);
+        setFetchedLeagues({
+          slug,
+          leagues: Array.isArray(json.leagues) ? json.leagues : [],
+        });
       })
       .catch(() => {
-        if (!cancelled) setApiLeagues([]);
+        if (!cancelled) setFetchedLeagues({ slug, leagues: [] });
       });
     return () => {
       cancelled = true;
     };
-  }, [sport, matchMode]);
+  }, [leagueSlug]);
 
   const pickGroups = useMemo(() => {
     return PICK_GROUPS.map((g) => ({

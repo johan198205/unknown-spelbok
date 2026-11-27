@@ -66,10 +66,7 @@ export function AdminTopbar({
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
     const q = query.trim();
-    if (q.length < 2) {
-      setGroups(null);
-      return;
-    }
+    if (q.length < 2) return;
     timer.current = setTimeout(() => {
       startTransition(async () => {
         const res = await adminGlobalSearch(q);
@@ -103,7 +100,11 @@ export function AdminTopbar({
         />
         <input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            const next = e.target.value;
+            setQuery(next);
+            if (next.trim().length < 2) setGroups(null);
+          }}
           onFocus={() => {
             if (hasHits) setOpen(true);
           }}

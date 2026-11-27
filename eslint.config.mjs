@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Deno-kod (Supabase Edge Functions) — egen runtime och egna typer.
     "supabase/functions/**",
+    // Genererade filer: Serwist bygger sw.js, dc-runtime bygger design/support.js.
+    "public/sw.js",
+    "design/support.js",
   ]),
 ]);
 

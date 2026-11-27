@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { animate, motion, useMotionValue } from "framer-motion";
 import { useT } from "@/components/TextsProvider";
+import { useHasMounted } from "@/lib/hooks/useOnlineStatus";
 import type { TextKey } from "@/lib/texts";
 
 const KEY = "spelbok.onboarding.done";
@@ -31,21 +32,21 @@ const BOARD_ROWS: TextKey[] = [
   "pwa.onboarding.demo.row3",
 ];
 
+function shouldShowOnboarding() {
+  try {
+    return !localStorage.getItem(KEY) && window.innerWidth < 1024;
+  } catch {
+    return false;
+  }
+}
+
 export function Onboarding() {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const mounted = useHasMounted();
+  const [done, setDone] = useState(false);
+  const open = mounted && !done && shouldShowOnboarding();
   const [index, setIndex] = useState(0);
   const x = useMotionValue(0);
-
-  useEffect(() => {
-    try {
-      if (!localStorage.getItem(KEY) && window.innerWidth < 1024) {
-        setOpen(true);
-      }
-    } catch {
-      /* ignore */
-    }
-  }, []);
 
   function finish() {
     try {
@@ -53,7 +54,7 @@ export function Onboarding() {
     } catch {
       /* ignore */
     }
-    setOpen(false);
+    setDone(true);
   }
 
   if (!open) return null;

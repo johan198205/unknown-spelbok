@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useT } from "@/components/TextsProvider";
 import { track } from "@/lib/analytics";
+import { useHasMounted } from "@/lib/hooks/useOnlineStatus";
 
 export function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -43,39 +44,47 @@ function detectSupport() {
   return true;
 }
 
+const noopSubscribe = () => () => {};
+
 export function usePushNotifications() {
   const t = useT();
-  const [isSupported, setIsSupported] = useState(false);
+  const isSupported = useSyncExternalStore(noopSubscribe, detectSupport, () => false);
+  const mounted = useHasMounted();
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [isSubscribed, setIsSubscribed] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [checked, setChecked] = useState(false);
+  // Utan stöd finns inget att kontrollera — klart så fort vi är i webbläsaren.
+  const ready = mounted && (!isSupported || checked);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    const supported = detectSupport();
-    setIsSupported(supported);
-    if (!supported) {
-      setReady(true);
-      return;
-    }
-    setPermission(Notification.permission);
-    const registration = await navigator.serviceWorker.getRegistration();
-    const subscription = await registration?.pushManager.getSubscription();
-    setIsSubscribed(Boolean(subscription));
-    if (subscription) {
-      await fetch("/api/push/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(subscription.toJSON()),
-      }).catch(() => null);
-    }
-    setReady(true);
-  }, []);
-
+  // Läser nuvarande behörighet och prenumeration en gång vid start.
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (!detectSupport()) return;
+    let cancelled = false;
+    navigator.serviceWorker
+      .getRegistration()
+      .then((registration) => registration?.pushManager.getSubscription())
+      .then(async (subscription) => {
+        if (cancelled) return;
+        setPermission(Notification.permission);
+        setIsSubscribed(Boolean(subscription));
+        if (subscription) {
+          await fetch("/api/push/subscribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(subscription.toJSON()),
+          }).catch(() => null);
+        }
+        if (!cancelled) setChecked(true);
+      })
+      .catch(() => {
+        if (!cancelled) setChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const subscribe = useCallback(async () => {
     setError(null);

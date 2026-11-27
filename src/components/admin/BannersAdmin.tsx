@@ -701,14 +701,16 @@ export function BannersAdmin({ items }: { items: BannerRow[] }) {
 /** Samma sandlåda och storleksrapportering som skarp BannerHtml. */
 function BannerHtmlPreview({ html }: { html: string }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
-  const [size, setSize] = useState<{ width: number; height: number } | null>(
-    null
-  );
+  // Mätningen gäller bara det dokument den gjordes för; nytt innehåll mäts om.
+  const [measured, setMeasured] = useState<{
+    doc: string;
+    width: number;
+    height: number;
+  } | null>(null);
   const srcDoc = bannerHtmlDocument(html);
+  const size = measured && measured.doc === html ? measured : null;
 
   useEffect(() => {
-    setSize(null);
-
     function onMessage(event: MessageEvent) {
       if (event.source !== frameRef.current?.contentWindow) return;
       const data = event.data;
@@ -716,7 +718,8 @@ function BannerHtmlPreview({ html }: { html: string }) {
       const nextH = Number(data.height);
       const nextW = Number(data.width);
       if (!Number.isFinite(nextH) || nextH <= 0) return;
-      setSize({
+      setMeasured({
+        doc: html,
         height: Math.ceil(nextH),
         width: Number.isFinite(nextW) && nextW > 0 ? Math.ceil(nextW) : 0,
       });

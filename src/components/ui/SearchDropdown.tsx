@@ -99,13 +99,11 @@ export function SearchDropdown({
     selected?.label || (placeholder ?? t("common.dropdown.placeholder"));
   const isPlaceholder = !value;
 
-  useEffect(() => {
-    if (disabled && open) setOpen(false);
-  }, [disabled, open]);
+  // Stängs direkt under renderingen om fältet blir inaktiverat.
+  if (disabled && open) setOpen(false);
 
   useEffect(() => {
     if (!open) return;
-    setQ("");
     const t = requestAnimationFrame(() => searchRef.current?.focus());
     function onDoc(e: MouseEvent) {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
@@ -149,7 +147,9 @@ export function SearchDropdown({
         disabled={disabled}
         onClick={() => {
           if (disabled) return;
-          setOpen((v) => !v);
+          // Sökningen börjar tom varje gång listan öppnas.
+          if (!open) setQ("");
+          setOpen(!open);
         }}
         className={cn(
           "flex w-full items-center gap-2.5 rounded-[9px] border bg-bg-soft px-3 py-2.5 text-left text-[14px] transition",

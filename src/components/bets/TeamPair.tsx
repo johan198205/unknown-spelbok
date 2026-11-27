@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { parseMatchSides, teamInitial, teamLogoUrl } from "@/lib/logos";
 
 export function TeamLogo({
@@ -12,12 +12,10 @@ export function TeamLogo({
   size: number;
   initial?: string | null;
 }) {
-  const [failed, setFailed] = useState(false);
+  // Kopplat till adressen: byts loggan blir ett tidigare fel ogiltigt.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = failedSrc != null && failedSrc === src;
   const letter = teamInitial(initial);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
 
   if (!src || failed) {
     return (
@@ -47,7 +45,7 @@ export function TeamLogo({
       referrerPolicy="no-referrer"
       className="shrink-0 object-contain"
       style={{ width: size, height: size }}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
     />
   );
 }

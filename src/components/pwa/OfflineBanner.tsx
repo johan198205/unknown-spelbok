@@ -1,15 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useT } from "@/components/TextsProvider";
-import { useOnlineStatus } from "@/lib/hooks/useOnlineStatus";
+import { useHasMounted, useOnlineStatus } from "@/lib/hooks/useOnlineStatus";
 
 export function OfflineBanner() {
   const t = useT();
   const online = useOnlineStatus();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  const mounted = useHasMounted();
   if (!mounted || online) return null;
 
   return (

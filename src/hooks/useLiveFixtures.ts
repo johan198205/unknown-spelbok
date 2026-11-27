@@ -54,7 +54,9 @@ export function useLiveFixtures(
   const ids = useMemo(() => (key ? key.split(",").map(Number) : []), [key]);
   const [patches, setPatches] = useState<Record<number, LiveFixturePatch>>({});
   const onSettledRef = useRef(options?.onSettled);
-  onSettledRef.current = options?.onSettled;
+  useEffect(() => {
+    onSettledRef.current = options?.onSettled;
+  });
 
   useEffect(() => {
     if (!ids.length) return;

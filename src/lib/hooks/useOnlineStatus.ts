@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 function subscribe(onStoreChange: () => void) {
   window.addEventListener("online", onStoreChange);
@@ -23,8 +23,13 @@ export function useOnlineStatus() {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
+const noopSubscribe = () => () => {};
+
+/** false vid serverrendering och hydrering, true därefter i webbläsaren. */
 export function useHasMounted() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  return mounted;
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false
+  );
 }

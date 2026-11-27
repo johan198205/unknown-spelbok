@@ -246,7 +246,7 @@ export async function GET(request: NextRequest) {
 
   try {
     let source = "cache";
-    let coverage = ids.length ? null : await resolveFixtureCoverage();
+    const coverage = ids.length ? null : await resolveFixtureCoverage();
     const planLimited = !!(
       date &&
       coverage &&

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { NewSheetForm } from "@/components/bets/NewSheetForm";
@@ -24,13 +24,11 @@ export function SpelbokSheetTabs({
   const searchParams = useSearchParams();
   const sheetParam = searchParams.get("sheet");
   const urlActive = sheetParam ?? fallbackSheetId ?? sheets[0]?.id ?? null;
-  const [picked, setPicked] = useState<string | null>(null);
-
-  useEffect(() => {
-    setPicked(null);
-  }, [urlActive]);
-
-  const activeId = picked ?? urlActive;
+  // Klicket markerar fliken direkt; när URL:en hunnit ikapp gäller den igen.
+  const [picked, setPicked] = useState<{ from: string | null; id: string } | null>(
+    null
+  );
+  const activeId = picked && picked.from === urlActive ? picked.id : urlActive;
 
   return (
     <div className="mb-[18px] flex flex-wrap items-center gap-2 sb-scroll">
@@ -39,7 +37,7 @@ export function SpelbokSheetTabs({
           key={s.id}
           href={`/spelbok?sheet=${s.id}`}
           prefetch
-          onClick={() => setPicked(s.id)}
+          onClick={() => setPicked({ from: urlActive, id: s.id })}
           className={`shrink-0 rounded-[9px] border px-3.5 py-2 text-sm font-semibold no-underline ${
             activeId === s.id
               ? "border-win bg-win/10 text-win"
