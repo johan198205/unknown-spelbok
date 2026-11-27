@@ -99,7 +99,7 @@ export function useLiveFixtures(
     return () => {
       if (channel) void supabase.removeChannel(channel);
     };
-  }, [key]);
+  }, [ids]);
 
   const hasLivePatch = Object.values(patches).some((p) =>
     isInPlayStatus(p.status)
@@ -145,7 +145,7 @@ export function useLiveFixtures(
       cancelled = true;
       clearInterval(timer);
     };
-  }, [enablePoll, key]);
+  }, [enablePoll, ids]);
 
   return patches;
 }

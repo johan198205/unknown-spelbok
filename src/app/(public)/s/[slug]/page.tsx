@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getProfile, getSessionUser } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
 import { getDisplayPrefs } from "@/lib/display-prefs";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -31,7 +31,6 @@ export default async function PublicSheetPage({
   const { slug } = await params;
   const supabase = await createClient();
   const user = await getSessionUser();
-  const profile = user ? await getProfile() : null;
 
   const { data: sheetRow } = await supabase
     .from("sheets")

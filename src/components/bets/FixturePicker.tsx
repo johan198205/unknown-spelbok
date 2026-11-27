@@ -419,6 +419,8 @@ function MatchDropdown({
                         key={f.fixture_id}
                         type="button"
                         role="option"
+                        // Listan väljer en match att lägga till; ingen rad är markerad.
+                        aria-selected={false}
                         onClick={() => {
                           setOpen(false);
                           onPick(merged);
