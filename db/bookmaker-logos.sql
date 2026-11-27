@@ -24,27 +24,27 @@ on conflict (id) do update set
 drop policy if exists "publik läsning storage" on storage.objects;
 create policy "publik läsning storage" on storage.objects
   for select using (
-    bucket_id in ('banners', 'logos', 'avatars', 'bookmaker-logos')
+    bucket_id in ('banners', 'logos', 'avatars', 'bookmaker-logos', 'bookmaker-heroes', 'popups')
   );
 
 drop policy if exists "admin skriver banners/logos" on storage.objects;
 create policy "admin skriver banners/logos" on storage.objects
   for insert with check (
-    bucket_id in ('banners', 'logos', 'bookmaker-logos')
+    bucket_id in ('banners', 'logos', 'bookmaker-logos', 'bookmaker-heroes')
     and public.is_admin()
   );
 
 drop policy if exists "admin uppdaterar banners/logos" on storage.objects;
 create policy "admin uppdaterar banners/logos" on storage.objects
   for update using (
-    bucket_id in ('banners', 'logos', 'bookmaker-logos')
+    bucket_id in ('banners', 'logos', 'bookmaker-logos', 'bookmaker-heroes')
     and public.is_admin()
   );
 
 drop policy if exists "admin raderar banners/logos" on storage.objects;
 create policy "admin raderar banners/logos" on storage.objects
   for delete using (
-    bucket_id in ('banners', 'logos', 'bookmaker-logos')
+    bucket_id in ('banners', 'logos', 'bookmaker-logos', 'bookmaker-heroes')
     and public.is_admin()
   );
 
