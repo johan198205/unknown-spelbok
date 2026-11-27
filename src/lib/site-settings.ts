@@ -5,8 +5,8 @@ import {
 
 /**
  * app_settings-nyckeln 'site' styr publika delar av appen: namn, valuta,
- * öppen registrering, underhållsläge och om tävlingar visas. Läses av
- * middleware, registrera-sidan, tävlingsytorna och admin. Håll modulen fri
+ * öppen registrering, underhållsläge, kommer snart-läge och om tävlingar
+ * visas. Läses av middleware, registrera-sidan, tävlingsytorna och admin. Håll modulen fri
  * från next/headers så middleware kan importera den.
  */
 
@@ -25,6 +25,12 @@ export type SiteSettings = {
   currency: string;
   registrations_open: boolean;
   maintenance: boolean;
+  /**
+   * På = sajten är inte släppt. Alla utom admins och besökare med
+   * förhandsvisningskoden ser /kommer-snart. Koden ligger inte här — 'site'
+   * är läsbar för alla — utan i lib/coming-soon.ts.
+   */
+  coming_soon: boolean;
   /** Av = tävlingar döljs helt i frontend. Admin → Tävlingar fungerar ändå. */
   competitions_enabled: boolean;
 };
@@ -34,6 +40,7 @@ export const SITE_DEFAULTS: SiteSettings = {
   currency: "SEK",
   registrations_open: true,
   maintenance: false,
+  coming_soon: false,
   competitions_enabled: true,
 };
 
@@ -58,6 +65,7 @@ export function parseSiteSettings(value: unknown): SiteSettings {
       SITE_DEFAULTS.registrations_open
     ),
     maintenance: boolOf(raw.maintenance, SITE_DEFAULTS.maintenance),
+    coming_soon: boolOf(raw.coming_soon, SITE_DEFAULTS.coming_soon),
     competitions_enabled: boolOf(
       raw.competitions_enabled,
       SITE_DEFAULTS.competitions_enabled

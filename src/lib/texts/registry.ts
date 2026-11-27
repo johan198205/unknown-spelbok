@@ -2,6 +2,7 @@ import commonTexts from "./areas/common";
 import headerTexts from "./areas/header";
 import authTexts from "./areas/auth";
 import errorsTexts from "./areas/errors";
+import kommersnartTexts from "./areas/kommersnart";
 import pwaTexts from "./areas/pwa";
 import popupsTexts from "./areas/popups";
 import landingTexts from "./areas/landing";
@@ -34,6 +35,7 @@ export const TEXT_AREAS = [
   headerTexts,
   authTexts,
   errorsTexts,
+  kommersnartTexts,
   pwaTexts,
   popupsTexts,
   landingTexts,

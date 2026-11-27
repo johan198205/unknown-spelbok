@@ -93,7 +93,7 @@ export default async function AdminSettingsPage({
   const actionFilter = sp.action ?? "all";
   const page = Math.max(1, Number(sp.page || 1));
 
-  const [{ site, notify, tracking }, keys, logs] = await Promise.all([
+  const [{ site, notify, tracking, preview }, keys, logs] = await Promise.all([
     getAdminSettings(),
     getApiKeyStatus(),
     section === "loggar"
@@ -126,7 +126,9 @@ export default async function AdminSettingsPage({
       </div>
 
       <div className="flex min-w-0 flex-col gap-4">
-        {section === "allmant" ? <GeneralSettingsForm site={site} /> : null}
+        {section === "allmant" ? (
+          <GeneralSettingsForm site={site} preview={preview} />
+        ) : null}
 
         {section === "nycklar" ? (
           <div className="rounded-[14px] border border-line bg-panel p-5">

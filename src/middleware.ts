@@ -1,5 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  COMING_SOON_PATH,
+  PREVIEW_COOKIE,
+  PREVIEW_COOKIE_MAX_AGE,
+  PREVIEW_PARAM,
+  isComingSoonExempt,
+  isValidPreviewCode,
+} from "@/lib/coming-soon";
+import { fetchPreviewCodeCached } from "@/lib/coming-soon.server";
 import { fetchSiteSettingsCached } from "@/lib/site-settings";
 import {
   ADMIN_AUTH_COOKIE,
@@ -105,6 +114,51 @@ export async function middleware(request: NextRequest) {
     return role;
   }
 
+  /**
+   * null = besökaren får se sajten. /?kod=… med rätt kod sätter kakan och
+   * skickar vidare till samma adress utan koden, så den inte ligger kvar i
+   * historiken eller delas vidare av misstag.
+   */
+  async function comingSoonResponse(): Promise<NextResponse | null> {
+    const code = await fetchPreviewCodeCached();
+    const fromUrl = request.nextUrl.searchParams.get(PREVIEW_PARAM);
+
+    if (fromUrl !== null && isValidPreviewCode(fromUrl, code)) {
+      const url = request.nextUrl.clone();
+      url.searchParams.delete(PREVIEW_PARAM);
+      const redirect = redirectKeepingCookies(url);
+      redirect.cookies.set(PREVIEW_COOKIE, code, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: PREVIEW_COOKIE_MAX_AGE,
+      });
+      return redirect;
+    }
+
+    if (isValidPreviewCode(request.cookies.get(PREVIEW_COOKIE)?.value, code)) {
+      return null;
+    }
+    if ((await loadRole()) === "admin" || (await hasAdminSession(request))) {
+      return null;
+    }
+
+    const url = request.nextUrl.clone();
+    url.pathname = COMING_SOON_PATH;
+    url.search = "";
+    const rewrite = NextResponse.rewrite(url, {
+      request: { headers: forwardedHeaders() },
+    });
+    for (const cookie of supabaseResponse.cookies.getAll()) {
+      rewrite.cookies.set(cookie);
+    }
+    rewrite.headers.set("x-pathname", path);
+    // Sökmotorer ska inte indexera kommer snart-sidan under sajtens adresser.
+    rewrite.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return rewrite;
+  }
+
   // Admin: egen session och egen inloggning, se lib/supabase/scope.ts.
   if (isAdmin) {
     const isAdminUser = !!user && (await loadRole()) === "admin";
@@ -147,6 +201,16 @@ export async function middleware(request: NextRequest) {
     url.search = "";
     url.searchParams.set("next", returnTo);
     return NextResponse.redirect(url);
+  }
+
+  // Kommer snart: sajten är inte släppt. Går före underhållsläget så att
+  // bara admins och de med förhandsvisningskoden ens når inloggningen.
+  if (!isComingSoonExempt(path)) {
+    const site = await fetchSiteSettingsCached(supabase);
+    if (site.coming_soon) {
+      const blocked = await comingSoonResponse();
+      if (blocked) return blocked;
+    }
   }
 
   if (!isMaintenanceExempt(path)) {

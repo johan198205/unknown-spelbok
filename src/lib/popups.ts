@@ -127,6 +127,7 @@ const EXCLUDED_PREFIXES = [
   "/registrera",
   "/auth",
   "/underhall",
+  "/kommer-snart",
   "/offline",
   "/go",
 ];

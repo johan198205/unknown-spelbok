@@ -3,6 +3,12 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { logAdmin } from "@/lib/admin/log";
 import { requireAdmin } from "@/lib/auth";
+import {
+  normalizePreviewCode,
+  parsePreviewAccess,
+  PREVIEW_ACCESS_KEY,
+  type PreviewAccess,
+} from "@/lib/coming-soon";
 import { createClient } from "@/lib/supabase/server";
 import {
   parseSiteSettings,
@@ -59,6 +65,7 @@ export async function getAdminSettings(): Promise<{
   site: SiteSettings;
   notify: NotifySettings;
   tracking: TrackingSettings;
+  preview: PreviewAccess;
 }> {
   await requireAdmin();
   const supabase = await createClient();
@@ -66,7 +73,12 @@ export async function getAdminSettings(): Promise<{
   const { data } = await supabase
     .from("app_settings")
     .select("key, value")
-    .in("key", [SITE_SETTINGS_KEY, NOTIFY_KEY, TRACKING_SETTINGS_KEY]);
+    .in("key", [
+      SITE_SETTINGS_KEY,
+      NOTIFY_KEY,
+      TRACKING_SETTINGS_KEY,
+      PREVIEW_ACCESS_KEY,
+    ]);
 
   const rows = new Map(
     ((data ?? []) as { key: string; value: unknown }[]).map((r) => [
@@ -79,6 +91,7 @@ export async function getAdminSettings(): Promise<{
     site: parseSiteSettings(rows.get(SITE_SETTINGS_KEY)),
     notify: parseNotify(rows.get(NOTIFY_KEY)),
     tracking: parseTrackingSettings(rows.get(TRACKING_SETTINGS_KEY)),
+    preview: parsePreviewAccess(rows.get(PREVIEW_ACCESS_KEY)),
   };
 }
 
@@ -121,17 +134,35 @@ export async function saveTrackingSettings(input: TrackingSettings) {
   return value;
 }
 
-export async function saveSiteSettings(input: SiteSettings) {
+/**
+ * Förhandsvisningskoden sparas under en egen nyckel som bara admin kan läsa
+ * (se lib/coming-soon.ts) — aldrig i 'site', som är publik.
+ */
+export async function saveSiteSettings(
+  input: SiteSettings,
+  previewInput: PreviewAccess
+) {
   await requireAdmin();
   const supabase = await createClient();
 
   const value = parseSiteSettings(input);
+  const preview: PreviewAccess = {
+    code: normalizePreviewCode(previewInput.code),
+  };
+  if (preview.code && preview.code.length < 6) {
+    throw new Error("Förhandsvisningskoden måste vara minst 6 tecken.");
+  }
+
+  const now = new Date().toISOString();
   const { error } = await supabase.from("app_settings").upsert(
-    {
-      key: SITE_SETTINGS_KEY,
-      value: value as unknown as Json,
-      updated_at: new Date().toISOString(),
-    },
+    [
+      { key: SITE_SETTINGS_KEY, value: value as unknown as Json, updated_at: now },
+      {
+        key: PREVIEW_ACCESS_KEY,
+        value: preview as unknown as Json,
+        updated_at: now,
+      },
+    ],
     { onConflict: "key" }
   );
   if (error) throw new Error(error.message);
@@ -139,6 +170,8 @@ export async function saveSiteSettings(input: SiteSettings) {
   await logAdmin("settings.site_updated", `sajtinställningar ${value.name}`, {
     registrations_open: value.registrations_open,
     maintenance: value.maintenance,
+    coming_soon: value.coming_soon,
+    preview_code_set: !!preview.code,
     competitions_enabled: value.competitions_enabled,
     currency: value.currency,
   });

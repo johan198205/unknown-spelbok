@@ -10,6 +10,12 @@ import {
   type NotifySettings,
 } from "@/lib/admin/settings";
 import { Switch } from "@/components/ui/Switch";
+import {
+  generatePreviewCode,
+  normalizePreviewCode,
+  PREVIEW_PARAM,
+  type PreviewAccess,
+} from "@/lib/coming-soon";
 import type { SiteSettings } from "@/lib/site-settings";
 import {
   GTM_ID_PATTERN,
@@ -53,14 +59,32 @@ function SaveBar({
   );
 }
 
-export function GeneralSettingsForm({ site }: { site: SiteSettings }) {
+export function GeneralSettingsForm({
+  site,
+  preview,
+}: {
+  site: SiteSettings;
+  preview: PreviewAccess;
+}) {
   const router = useRouter();
   const [draft, setDraft] = useState<SiteSettings>(site);
+  const [code, setCode] = useState(preview.code);
+  const [copied, setCopied] = useState(false);
   const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(site);
+  const normalizedCode = normalizePreviewCode(code);
+  const dirty =
+    JSON.stringify(draft) !== JSON.stringify(site) ||
+    normalizedCode !== preview.code;
+  const previewPath = `/?${PREVIEW_PARAM}=${encodeURIComponent(normalizedCode)}`;
+
+  const editCode = (next: string) => {
+    setSaved(false);
+    setCopied(false);
+    setCode(next);
+  };
 
   const patch = (next: Partial<SiteSettings>) => {
     setSaved(false);
@@ -145,6 +169,87 @@ export function GeneralSettingsForm({ site }: { site: SiteSettings }) {
             </span>
           </div>
         ) : null}
+
+        <div className="flex items-center gap-3.5 border-t border-line-soft py-3.5">
+          <div className="min-w-0 flex-1">
+            <div className="text-[14.5px] font-semibold">Kommer snart</div>
+            <div
+              className={cn(
+                "text-[12.5px]",
+                draft.coming_soon ? "text-yellow" : "text-muted"
+              )}
+            >
+              {draft.coming_soon
+                ? "Sajten är inte släppt. Besökare ser kommer snart-sidan."
+                : "Sajten är släppt och syns för alla."}
+            </div>
+          </div>
+          <Switch
+            checked={draft.coming_soon}
+            label="Kommer snart"
+            onChange={(next) => patch({ coming_soon: next })}
+          />
+        </div>
+
+        {draft.coming_soon ? (
+          <div className="mt-1 rounded-[11px] border border-line-soft bg-bg p-3.5">
+            <div className="mb-1 text-[13.5px] font-semibold">
+              Förhandsvisningskod
+            </div>
+            <div className="mb-3 text-[12.5px] text-muted">
+              Admins kommer alltid förbi. Andra som ska testa sajten skriver
+              in koden på kommer snart-sidan eller öppnar länken nedan. Byt
+              kod för att stänga ute alla som fått den gamla. Tom kod = bara
+              admins.
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <input
+                value={code}
+                onChange={(e) => editCode(e.target.value)}
+                placeholder="Ingen kod"
+                aria-label="Förhandsvisningskod"
+                spellCheck={false}
+                autoComplete="off"
+                className="font-mono-num min-w-[180px] flex-1 rounded-[9px] border border-line bg-panel px-3 py-[10px] text-[14px] outline-none focus:border-line-hover"
+              />
+              <button
+                type="button"
+                onClick={() => editCode(generatePreviewCode())}
+                className="cursor-pointer rounded-[9px] border border-line px-3.5 py-[10px] text-[13px] font-semibold hover:border-line-hover"
+              >
+                Ny kod
+              </button>
+            </div>
+            {normalizedCode ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px]">
+                <span className="text-muted">Länk:</span>
+                <code className="font-mono-num break-all text-text-soft">
+                  {previewPath}
+                </code>
+                <button
+                  type="button"
+                  disabled={normalizedCode !== preview.code}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(
+                        window.location.origin + previewPath
+                      );
+                      setCopied(true);
+                    } catch {
+                      setCopied(false);
+                    }
+                  }}
+                  className="cursor-pointer rounded-[7px] border border-line px-2.5 py-1 text-[12px] font-semibold hover:border-line-hover disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  {copied ? "Kopierad ✓" : "Kopiera länk"}
+                </button>
+                {normalizedCode !== preview.code ? (
+                  <span className="text-dim">Spara först</span>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <SaveBar
@@ -156,7 +261,7 @@ export function GeneralSettingsForm({ site }: { site: SiteSettings }) {
           setError(null);
           startTransition(async () => {
             try {
-              await saveSiteSettings(draft);
+              await saveSiteSettings(draft, { code: normalizedCode });
               setSaved(true);
               router.refresh();
             } catch (e) {
