@@ -26,7 +26,7 @@ export async function MobileHeader({
           trycka ut headern bredare än skärmen (sidledsscroll i mobil). */}
       <div className="flex min-w-0 items-center gap-3">
         <Link
-          href="/hem"
+          href="/"
           className="flex shrink-0 items-center text-text no-underline hover:text-text"
         >
           <Logo title={t("header.brand")} className="h-5 w-auto" />

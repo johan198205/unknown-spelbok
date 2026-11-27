@@ -14,11 +14,7 @@ export default defineTextArea({
     "header.nav.tavlingar": "Tävlingar",
     "header.nav.topplistor": "Topplistor",
     "header.nav.spelbolag": "Spelbolag",
-    "header.publicNav.label": "Huvudmeny",
-    "header.publicNav.planket": "Planket",
-    "header.publicNav.topplista": "Topplista",
-    "header.publicNav.spelbolag": "Spelbolag",
-    "header.publicNav.omOss": "Om oss",
+    "header.nav.label": "Huvudmeny",
 
     // Högra delen av headern
     "header.profile.title": "Din profil",
@@ -37,10 +33,9 @@ export default defineTextArea({
     "header.menu.close": "Stäng menyn",
     "header.menu.navLabel": "Meny",
     "header.menu.spreadsheet": "Spreadsheet",
-    "header.menu.topplista": "Topplista",
+    "header.menu.topplista": "Topplistor",
     "header.menu.spelbolag": "Spelbolag",
     "header.menu.planket": "Planket",
-    "header.menu.omOss": "Om oss",
     "header.menu.displayMode": "Visa belopp i",
 
     // Bottenmenyn i mobil
@@ -78,10 +73,9 @@ export default defineTextArea({
   hints: {
     "header.brand": "Skärmläsartext på loggan i headern, mobilheadern och footern. Själva loggan är en bild.",
     "header.brandTitle": "Tooltip på loggan i headern och footern.",
-    "header.nav.spreadsheet": "Toppmenyn på desktop, inloggad.",
+    "header.nav.spreadsheet": "Toppmenyn på desktop, inloggad och utloggad.",
     "header.nav.tavlingar": "Visas bara när tävlingar är påslagna.",
-    "header.publicNav.label": "Skärmläsarnamn på toppmenyn för utloggade.",
-    "header.publicNav.planket": "Toppmenyn på desktop, utloggad.",
+    "header.nav.label": "Skärmläsarnamn på toppmenyn.",
     "header.profile.title": "Tooltip och skärmläsartext på namn och profilbild.",
     "header.admin": "Länken till adminpanelen, syns bara för admins.",
     "header.logout": "Knappen i headern och i hamburgermenyn.",
@@ -91,8 +85,7 @@ export default defineTextArea({
     "header.mobile.profile": "Skärmläsartext på profilbilden i mobilheadern.",
     "header.menu.open": "Skärmläsartext på hamburgerknappen.",
     "header.menu.navLabel": "Skärmläsarnamn på listan i hamburgermenyn.",
-    "header.menu.spreadsheet": "Hamburgermenyn, inloggad.",
-    "header.menu.omOss": "Hamburgermenyn, utloggad.",
+    "header.menu.spreadsheet": "Hamburgermenyn, inloggad och utloggad.",
     "header.menu.displayMode": "Rubriken över växeln valuta/units i hamburgermenyn.",
     "header.bottomNav.label": "Skärmläsarnamn på bottenmenyn.",
     "header.bottomNav.add": "Skärmläsartext på plusknappen i mitten.",

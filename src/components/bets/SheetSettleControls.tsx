@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { SheetLockIcon } from "@/components/bets/LoggedBeforeKickoff";
+import { SettleStatusBadge } from "@/components/bets/SettleStatusBadge";
 import { useT } from "@/components/TextsProvider";
 import { createClient } from "@/lib/supabase/client";
 import { track } from "@/lib/analytics";
@@ -77,19 +78,10 @@ export function SheetSettleControls({
   }
 
   if (!canEdit) {
-    const tone = settleChoiceTone(current);
     return (
       <span className="inline-flex items-center whitespace-nowrap">
         {showLock ? <SheetLockIcon value={bet.logged_before_kickoff} /> : null}
-        <span
-          className={cn(
-            "inline-block rounded-full px-[11px] py-1.5 text-[12px] font-semibold",
-            tone.bg,
-            tone.fg
-          )}
-        >
-          {t(settleChoiceLabel(current))}
-        </span>
+        <SettleStatusBadge choice={current} />
       </span>
     );
   }

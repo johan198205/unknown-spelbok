@@ -1,25 +1,13 @@
 import { PageBodyContent, PageIntro } from "@/components/content/PageIntro";
-import { Avatar } from "@/components/planket/Bits";
 import { AdSlot } from "@/components/ui/AdSlot";
-import { EmptyState, Panel } from "@/components/ui/Panel";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { getT } from "@/lib/texts/server";
-import {
-  computeStats,
-  formatMoney,
-  formatRoiOrDash,
-  MIN_ROI_BETS,
-  nettoColor,
-} from "@/lib/utils";
+import { computeStats } from "@/lib/utils";
 import type { Bet } from "@/lib/types";
 import { StickySelfRank } from "@/components/pwa/StickySelfRank";
 import { TopListCard } from "@/components/topplista/TopListCard";
-import {
-  AboveRowLink,
-  OwnerLink,
-  ToplistRow,
-} from "@/components/topplista/ToplistRow";
+import { LeaderboardTable } from "@/components/topplista/LeaderboardTable";
 import {
   betCountList,
   compareByQualifiedRoi,
@@ -28,8 +16,6 @@ import {
   MIN_BETS_TOTAL,
   MIN_BETS_WEEK,
   MIN_WIN_STREAK,
-  profileHref,
-  rankColor,
   sheetNettoList,
   sheetRoiList,
   TOP_LIST_SIZE,
@@ -127,7 +113,6 @@ export default async function TopplistaPage() {
   const selfRow =
     selfIndex >= 0 ? { ...board[selfIndex], rank: selfIndex + 1 } : null;
 
-  const medal = rankColor;
   const rowAria = t("topplista.table.rowAria");
 
   // Inloggade får app-chromets <main> med px-4 runt sidan; utloggade har
@@ -151,101 +136,7 @@ export default async function TopplistaPage() {
         className="mb-4 lg:hidden"
       />
 
-      <Panel className="hidden overflow-hidden lg:block">
-        <div className="grid grid-cols-[40px_1fr_80px_100px_100px] gap-3 border-b border-line bg-bg-soft px-5 py-3 text-[10.5px] font-semibold uppercase tracking-[0.11em] text-muted">
-          <span>{t("topplista.table.rank")}</span>
-          <span>{t("topplista.table.sheet")}</span>
-          <span className="text-right">{t("topplista.table.bets")}</span>
-          <span className="text-right">{t("topplista.table.roi")}</span>
-          <span className="text-right">{t("topplista.table.netto")}</span>
-        </div>
-        {topBoard.length ? (
-          topBoard.map((row, i) => (
-            <ToplistRow
-              key={row.id}
-              href={row.href}
-              ariaLabel={rowAria}
-              className="grid grid-cols-[40px_1fr_80px_100px_100px] items-center gap-3 border-b border-[#2a2b33] px-5 py-3"
-            >
-              <span className={`font-display text-lg font-semibold ${medal(i)}`}>
-                {i + 1}
-              </span>
-              <div className="flex min-w-0 items-center gap-3">
-                <AboveRowLink href={profileHref(row.owner)} ariaLabel={row.owner}>
-                  <Avatar username={row.owner} src={row.ownerAvatar} size={30} />
-                </AboveRowLink>
-                <div className="min-w-0">
-                  <div className="truncate font-semibold">{row.name}</div>
-                  <div className="text-[12.5px] text-muted">
-                    <OwnerLink href={profileHref(row.owner)}>{row.owner}</OwnerLink> ·{" "}
-                    {t("topplista.table.hitrate", { hitrate: row.hitrate.toFixed(0) })}
-                  </div>
-                </div>
-              </div>
-              <span className="text-right font-mono-num text-muted">
-                {row.bets}
-              </span>
-              <span
-                className={`text-right font-display text-[19px] font-semibold ${
-                  row.bets >= MIN_ROI_BETS ? nettoColor(row.roi) : "text-faint"
-                }`}
-              >
-                {formatRoiOrDash(row.roi, row.bets)}
-              </span>
-              <span
-                className={`text-right font-mono-num font-semibold ${nettoColor(row.netto)}`}
-              >
-                {formatMoney(row.netto)}
-              </span>
-            </ToplistRow>
-          ))
-        ) : (
-          <EmptyState>
-            {t("topplista.table.empty")}
-          </EmptyState>
-        )}
-      </Panel>
-
-      <div className="space-y-2 lg:hidden">
-        {topBoard.length ? (
-          topBoard.map((row, i) => {
-            const isSelf = profile && row.userId === profile.id;
-            return (
-              <ToplistRow
-                key={row.id}
-                href={row.href}
-                ariaLabel={rowAria}
-                className={`flex items-center gap-3 rounded-[12px] border px-3 py-3 ${
-                  isSelf ? "border-win/40 bg-win/10" : "border-line bg-panel"
-                }`}
-              >
-                <span
-                  className={`font-display w-6 text-lg font-semibold ${medal(i)}`}
-                >
-                  {i + 1}
-                </span>
-                <AboveRowLink href={profileHref(row.owner)} ariaLabel={row.owner}>
-                  <Avatar username={row.owner} src={row.ownerAvatar} size={36} />
-                </AboveRowLink>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold">{row.name}</div>
-                  <div className="truncate text-[12px] text-muted">
-                    <OwnerLink href={profileHref(row.owner)}>{row.owner}</OwnerLink>
-                    {isSelf ? ` · ${t("topplista.mobile.you")}` : ""}
-                  </div>
-                </div>
-                <span
-                  className={`font-mono-num text-sm font-semibold ${nettoColor(row.netto)}`}
-                >
-                  {formatMoney(row.netto)}
-                </span>
-              </ToplistRow>
-            );
-          })
-        ) : (
-          <EmptyState>{t("topplista.mobile.empty")}</EmptyState>
-        )}
-      </div>
+      <LeaderboardTable rows={topBoard} selfUserId={profile?.id} />
 
       <section className="mt-6 pb-16 lg:mt-8">
         <h2 className="mb-1 font-display text-[20px] font-semibold lg:text-[24px]">

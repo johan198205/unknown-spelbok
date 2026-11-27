@@ -9,13 +9,13 @@ export default defineTextArea({
     "topplista.unknownOwner": "Okänd",
     "topplista.unit.kr": "kr",
 
-    // Huvudlistan, desktop
+    // Huvudlistan, desktop (även startsidan)
     "topplista.table.rank": "#",
     "topplista.table.sheet": "Spreadsheet",
     "topplista.table.bets": "Spel",
     "topplista.table.roi": "ROI",
     "topplista.table.netto": "Netto",
-    "topplista.table.hitrate": "vinstprocent {hitrate}%",
+    "topplista.table.hitrate": "Vinstprocent",
     "topplista.table.rowAria": "Till spelboken",
     "topplista.table.empty":
       "Inga publika spreadsheets ännu. Markera din bok som publik under Spelboken.",
@@ -55,7 +55,7 @@ export default defineTextArea({
     "topplista.unit.kr": "Valutan efter beloppen på listan Största netto",
     "topplista.table.rank": "Kolumnrubrik för placeringen",
     "topplista.table.hitrate":
-      "Under spelbokens namn, efter spelaren. {hitrate} är vinstprocenten utan decimaler.",
+      "Kolumnrubrik för vinstprocenten. Samma tabell på /topplista och startsidan.",
     "topplista.table.rowAria": "Skärmläsartext på raden som länkar till spelboken",
     "topplista.table.empty": "Tomläget i huvudlistan på desktop",
     "topplista.mobile.you": "Efter ditt namn på din egen rad i mobillistan",

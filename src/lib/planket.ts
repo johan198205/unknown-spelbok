@@ -157,6 +157,8 @@ export type PlanketPost = PlanketPostRow & {
   bet_bookmaker_slug: string | null;
   /** Antal svar i tråden. */
   reply_count: number;
+  /** Void-spelet är rättat som Push (bets.is_push). Finns inte i vyn. */
+  bet_is_push: boolean;
   /** Postat av redaktionen (admin) — guldram och "Redaktionens spel". */
   isEditorial: boolean;
   /** Redaktionens öppna spel fästs högst upp tills spelet är avgjort. */
@@ -387,31 +389,6 @@ export function betBorderColor(result: string | null | undefined) {
 
 export function isSettledBet(result: string | null | undefined) {
   return !!result && result !== "open";
-}
-
-/** "Vinst +1 196 kr" eller "Förlust −1 300 kr". Null när spelet är öppet. */
-export function settledOutcome(
-  post: {
-    bet_result: string | null;
-    bet_stake: number | null;
-    bet_payout: number | null;
-  },
-  t: TFunction
-) {
-  if (!isSettledBet(post.bet_result)) return null;
-  const netto = Number(post.bet_payout ?? 0) - Number(post.bet_stake ?? 0);
-  if (post.bet_result === "void") {
-    return {
-      label: t("planket.bet.outcomeVoid", { amount: planketKr(0, { t }) }),
-      color: "#8A94AB",
-    };
-  }
-  return {
-    label: t(netto >= 0 ? "planket.bet.outcomeWin" : "planket.bet.outcomeLoss", {
-      amount: planketKr(netto, { sign: true, t }),
-    }),
-    color: netto >= 0 ? "#66E38A" : "#E8697A",
-  };
 }
 
 /**

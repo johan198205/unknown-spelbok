@@ -42,13 +42,16 @@ function NavItemBody({
 
 export function AppNav({
   items,
+  label,
 }: {
   items: { href: string; label: string; icon?: NavIconKey }[];
+  /** Skärmläsarnamn på menyn. */
+  label: string;
 }) {
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-1 gap-0.5 overflow-x-auto sb-scroll">
+    <nav aria-label={label} className="flex flex-1 gap-0.5 overflow-x-auto sb-scroll">
       {items.map((item) => {
         const active =
           pathname === item.href || pathname.startsWith(item.href + "/");

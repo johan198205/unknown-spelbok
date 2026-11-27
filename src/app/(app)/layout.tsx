@@ -19,7 +19,7 @@ export default async function AppLayout({
   if (!profile) {
     return (
       <>
-        <SiteHeader variant="public" />
+        <SiteHeader />
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-4 pb-8 lg:px-5 lg:py-6 lg:pb-6">
           {children}
         </main>
@@ -70,7 +70,7 @@ export default async function AppLayout({
   return (
     <>
       <div className="hidden lg:contents">
-        <SiteHeader variant="app" />
+        <SiteHeader />
       </div>
       <MobileHeader username={profile?.username} netto={netto} />
 

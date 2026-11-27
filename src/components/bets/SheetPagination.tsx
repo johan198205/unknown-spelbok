@@ -63,7 +63,7 @@ export function SheetPagination({
             className={cn(
               base,
               item === page
-                ? "border-[var(--win-border)] bg-[var(--win-fill)] text-win"
+                ? "border-line-hover bg-panel-2 text-text"
                 : "text-muted hover:text-text"
             )}
           >

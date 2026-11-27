@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Emblem, Logo } from "@/components/brand/Logo";
 import { AppNav } from "@/components/layout/AppNav";
-import { PublicNav } from "@/components/layout/PublicNav";
 import { DisplayModeToggle } from "@/components/layout/DisplayModeToggle";
 import { SignOutButton } from "@/components/layout/SignOutButton";
 import { MobileMenu } from "@/components/layout/MobileMenu";
@@ -16,11 +15,11 @@ import type { TextKey } from "@/lib/texts";
 import { getT } from "@/lib/texts/server";
 import { initialOf, nettoColor } from "@/lib/utils";
 
-export async function SiteHeader({
-  variant = "public",
-}: {
-  variant?: "public" | "app";
-}) {
+/**
+ * Samma header för inloggade och utloggade: samma meny, benämningar,
+ * ordning och hover. Bara högerdelen (konto eller Logga in) skiljer sig.
+ */
+export async function SiteHeader() {
   const profile = await getProfile();
   const supabase = await createClient();
 
@@ -41,9 +40,9 @@ export async function SiteHeader({
   const unread = profile ? await getUnreadNotificationCount() : 0;
   const t = await getT();
 
-  // Hem nås via loggan och profilen via namnet/avataren uppe till höger.
-  // Kuponger är avstängd tills vidare (FEATURES.coupons).
-  const appNav: { href: string; label: string; icon: NavIconKey }[] = [
+  // Loggan går alltid till startsidan och profilen nås via namnet/avataren
+  // uppe till höger. Kuponger är avstängd tills vidare (FEATURES.coupons).
+  const nav: { href: string; label: string; icon: NavIconKey }[] = [
     { href: "/spelbok", label: t("header.nav.spreadsheet"), icon: "spelbok" },
     { href: "/planket", label: t("header.nav.planket"), icon: "planket" },
     ...(site.competitions_enabled
@@ -63,7 +62,7 @@ export async function SiteHeader({
     <header className="sticky top-0 z-40 border-b border-line-soft bg-[rgba(0,0,0,.86)] pt-[env(safe-area-inset-top)] backdrop-blur-[10px]">
       <div className="mx-auto flex min-w-0 max-w-[1360px] items-center gap-3 px-4 py-3 lg:gap-[22px] lg:px-5">
         <Link
-          href={profile ? "/hem" : "/"}
+          href="/"
           title={t("header.brandTitle")}
           className="flex shrink-0 items-center text-text no-underline hover:text-text hover:no-underline"
         >
@@ -72,11 +71,7 @@ export async function SiteHeader({
 
         {/* I mobil ersätts menyraden av hamburgermenyn längst till höger. */}
         <div className="hidden min-w-0 flex-1 lg:flex">
-          {variant === "app" && profile ? (
-            <AppNav items={appNav} />
-          ) : (
-            <PublicNav />
-          )}
+          <AppNav items={nav} label={t("header.nav.label")} />
         </div>
 
         <div className="ml-auto flex min-w-0 items-center gap-2 lg:gap-2.5">

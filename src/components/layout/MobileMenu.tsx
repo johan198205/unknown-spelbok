@@ -19,25 +19,19 @@ export type MobileMenuUser = {
 
 type MenuLink = { href: string; label: TextKey; icon: NavIconKey };
 
-// Hem nås via loggan, profilen via avataren i headern. Kuponger är
-// avstängd tills vidare (FEATURES.coupons).
-const LOGGED_IN_LINKS: MenuLink[] = [
+// Samma menyval och ordning som toppmenyn, inloggad som utloggad. Startsidan
+// nås via loggan, profilen via avataren i headern. Kuponger är avstängd
+// tills vidare (FEATURES.coupons).
+const LINKS: MenuLink[] = [
   { href: "/spelbok", label: "header.menu.spreadsheet", icon: "spelbok" },
-  { href: "/topplista", label: "header.menu.topplista", icon: "topplista" },
-  { href: "/spelbolag", label: "header.menu.spelbolag", icon: "spelbolag" },
-  { href: "/planket", label: "header.menu.planket", icon: "planket" },
-];
-
-const LOGGED_OUT_LINKS: MenuLink[] = [
   { href: "/planket", label: "header.menu.planket", icon: "planket" },
   { href: "/topplista", label: "header.menu.topplista", icon: "topplista" },
   { href: "/spelbolag", label: "header.menu.spelbolag", icon: "spelbolag" },
-  { href: "/om-oss", label: "header.menu.omOss", icon: "om-oss" },
 ];
 
 /**
  * Hamburgermenyn längst till höger i mobilheadern. Finns i både utloggat och
- * inloggat läge; innehållet skiljer sig. Valet mellan SEK och Units bor här i
+ * inloggat läge med samma menyval; inloggad tillkommer konto och visningsläge. Valet mellan SEK och Units bor här i
  * stället för i headern. Stängs vid klick utanför, Escape och sidbyte.
  */
 export function MobileMenu({ user }: { user: MobileMenuUser | null }) {
@@ -90,8 +84,6 @@ export function MobileMenu({ user }: { user: MobileMenuUser | null }) {
     router.refresh();
   }
 
-  const links = user ? LOGGED_IN_LINKS : LOGGED_OUT_LINKS;
-
   return (
     <div ref={ref} className="lg:hidden">
       <button
@@ -123,7 +115,7 @@ export function MobileMenu({ user }: { user: MobileMenuUser | null }) {
       {open ? (
         <div className="absolute inset-x-3 top-[calc(100%+8px)] z-50 overflow-hidden rounded-[14px] border border-line-strong bg-panel shadow-[0_18px_48px_rgba(0,0,0,.55)]">
           <nav aria-label={t("header.menu.navLabel")} className="flex flex-col p-1.5">
-            {links.map((l) => {
+            {LINKS.map((l) => {
               const active =
                 pathname === l.href || pathname.startsWith(`${l.href}/`);
               return (

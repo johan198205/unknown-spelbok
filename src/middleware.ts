@@ -131,8 +131,9 @@ export async function middleware(request: NextRequest) {
     return supabaseResponse;
   }
 
-  // Inloggade ska landa på Hem, inte marknadsföringsstartsidan.
-  if (user && (path === "/" || path === "/login" || path === "/registrera")) {
+  // Inloggade når startsidan via loggan precis som utloggade, men inlogg och
+  // registrering skickar dem vidare till Hem.
+  if (user && (path === "/login" || path === "/registrera")) {
     const url = request.nextUrl.clone();
     url.pathname = "/hem";
     url.search = "";

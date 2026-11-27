@@ -1,4 +1,5 @@
 import { SectionCard } from "@/components/ui/SectionCard";
+import { SportIcon } from "@/components/ui/SportIcon";
 import {
   bestGroup,
   leagueKey,
@@ -7,15 +8,10 @@ import {
   type BestGroup,
 } from "@/lib/breakdowns";
 import { formatAmount, type DisplayPrefs } from "@/lib/display";
-import { SPORTS } from "@/lib/sports";
 import type { TFunction } from "@/lib/texts";
 import { getT } from "@/lib/texts/server";
 import type { Bet } from "@/lib/types";
 import { cn, formatRoi } from "@/lib/utils";
-
-const SPORT_ICONS: Record<string, string> = Object.fromEntries(
-  SPORTS.map((s) => [s.label, s.emoji])
-);
 
 /**
  * Räknas fram ur spelen. Boxen visas alltid; sport och liga fylls i när de
@@ -60,11 +56,7 @@ export async function BestSport({
             group={sport}
             prefs={prefs}
             t={t}
-            icon={
-              <span className="text-2xl" aria-hidden>
-                {SPORT_ICONS[sport.name] ?? sport.name.slice(0, 2).toUpperCase()}
-              </span>
-            }
+            icon={<SportIcon sport={sport.name} className="size-6 text-muted" />}
           />
         ) : (
           <Pending label={t("profil.best.sport")} t={t} />
@@ -80,7 +72,7 @@ export async function BestSport({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={leagueLogo} alt="" className="size-8 object-contain" />
               ) : (
-                <span className="text-sm font-semibold text-cyan">
+                <span className="text-sm font-semibold text-muted">
                   {league.name.slice(0, 2).toUpperCase()}
                 </span>
               )

@@ -23,7 +23,7 @@ export default async function PublicLayout({
   if (!useAppChrome) {
     return (
       <>
-        <SiteHeader variant={profile ? "app" : "public"} />
+        <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter />
       </>
@@ -54,7 +54,7 @@ export default async function PublicLayout({
   return (
     <>
       <div className="hidden lg:contents">
-        <SiteHeader variant="app" />
+        <SiteHeader />
       </div>
       <MobileHeader username={profile!.username} netto={netto} />
       <MobileChrome

@@ -2,24 +2,13 @@ import Image from "next/image";
 import { Emblem } from "@/components/brand/Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { Badge, Panel } from "@/components/ui/Panel";
-import { Avatar } from "@/components/planket/Bits";
-import {
-  AboveRowLink,
-  OwnerLink,
-  ToplistRow,
-} from "@/components/topplista/ToplistRow";
+import { LeaderboardTable } from "@/components/topplista/LeaderboardTable";
 import { fetchLandingPage } from "@/lib/landing-content.server";
 import { fetchSiteSettings } from "@/lib/site-settings";
-import { compareByQualifiedRoi, profileHref, rankColor } from "@/lib/toplists";
+import { compareByQualifiedRoi } from "@/lib/toplists";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/texts/server";
-import {
-  computeStats,
-  formatMoney,
-  formatRoiOrDash,
-  MIN_ROI_BETS,
-  nettoColor,
-} from "@/lib/utils";
+import { computeStats } from "@/lib/utils";
 import type { Bet } from "@/lib/types";
 import type { Metadata } from "next";
 
@@ -103,6 +92,7 @@ export default async function LandingPage() {
         ownerAvatar:
           (sheet.profiles as unknown as { avatar_url: string | null } | null)
             ?.avatar_url ?? null,
+        userId: sheet.user_id as string,
         href: slug ? `/s/${slug}` : null,
         ...stats,
       };
@@ -189,72 +179,17 @@ export default async function LandingPage() {
       </section>
 
       <section className="mx-auto max-w-[1180px] px-5 pt-16 sm:px-7">
-        <Panel className="overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4">
-            <div className="min-w-0">
-              <div className="font-display text-xl font-semibold">
-                {landing.leaderboard.title}
-              </div>
-              <div className="text-[13px] text-muted">
-                {landing.leaderboard.body}
-              </div>
-            </div>
-            <ButtonLink
-              href={landing.leaderboard.ctaHref}
-              variant="secondary"
-              size="sm"
-              className="whitespace-nowrap"
-            >
-              {landing.leaderboard.ctaLabel}
-            </ButtonLink>
-          </div>
-          {board.length ? (
-            board.map((r, i) => (
-              <ToplistRow
-                key={r.id}
-                href={r.href}
-                ariaLabel={t("topplista.table.rowAria")}
-                className="flex items-center gap-3 border-b border-[#2a2b33] px-[18px] py-3"
-              >
-                <span className={`font-display w-[26px] text-lg font-semibold ${rankColor(i)}`}>
-                  {i + 1}
-                </span>
-                <AboveRowLink href={profileHref(r.owner)} ariaLabel={r.owner}>
-                  <Avatar username={r.owner} src={r.ownerAvatar} size={30} />
-                </AboveRowLink>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold">{r.name}</div>
-                  <div className="truncate text-[12.5px] text-muted">
-                    <OwnerLink href={profileHref(r.owner)}>{r.owner}</OwnerLink>{" "}
-                    {t("landing.leaderboard.rowMeta", {
-                      bets: r.bets,
-                      hitrate: r.hitrate.toFixed(0),
-                    })}
-                  </div>
-                </div>
-                {/* Under sm staplas ROI och netto så att namnkolumnen får plats. */}
-                <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-3">
-                  <span
-                    className={`font-display text-right text-[19px] font-semibold sm:min-w-[72px] ${
-                      r.bets >= MIN_ROI_BETS ? nettoColor(r.roi) : "text-faint"
-                    }`}
-                  >
-                    {formatRoiOrDash(r.roi, r.bets)}
-                  </span>
-                  <span
-                    className={`text-right font-mono-num font-semibold sm:min-w-[96px] ${nettoColor(r.netto)}`}
-                  >
-                    {formatMoney(r.netto)}
-                  </span>
-                </div>
-              </ToplistRow>
-            ))
-          ) : (
-            <div className="px-6 py-10 text-center text-muted">
-              {t("landing.leaderboard.empty")}
-            </div>
-          )}
-        </Panel>
+        {/* Samma tabell som på /topplista, begränsad till topp 5. */}
+        <h2 className="font-display mb-1.5 text-[34px] font-semibold">
+          {landing.leaderboard.title}
+        </h2>
+        <p className="mb-6 max-w-[560px] text-muted">{landing.leaderboard.body}</p>
+        <LeaderboardTable rows={board} />
+        <div className="mt-4 flex justify-center">
+          <ButtonLink href={landing.leaderboard.ctaHref} variant="secondary">
+            {landing.leaderboard.ctaLabel}
+          </ButtonLink>
+        </div>
 
         {site.competitions_enabled ? (
           <Panel className="mt-6 p-[18px]">

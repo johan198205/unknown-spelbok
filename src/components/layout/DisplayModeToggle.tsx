@@ -86,7 +86,7 @@ export function DisplayModeToggle({
             prefs.mode === opt.value
               ? variant === "menu"
                 ? "bg-cta text-cta-ink"
-                : "bg-panel text-text"
+                : "bg-[var(--win-fill)] text-win shadow-[inset_0_0_0_1px_var(--win-border)]"
               : "text-muted hover:text-text",
           )}
         >

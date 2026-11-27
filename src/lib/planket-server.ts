@@ -188,7 +188,15 @@ async function decoratePosts(
     ),
   ];
 
-  const [coupons, reactions, backs, replies, slugs, adminIds] = await Promise.all([
+  const voidBetIds = [
+    ...new Set(
+      rows
+        .filter((r) => r.bet_result === "void" && r.bet_id)
+        .map((r) => r.bet_id as string)
+    ),
+  ];
+
+  const [coupons, reactions, backs, replies, slugs, adminIds, pushIds] = await Promise.all([
     fetchCoupons(couponIds),
     userId
       ? supabase
@@ -210,6 +218,7 @@ async function decoratePosts(
       ? supabase.from("bookmakers").select("id, slug").in("id", bookmakerIds)
       : Promise.resolve({ data: [] as { id: string; slug: string }[] }),
     fetchAdminIds(),
+    fetchPushBetIds(voidBetIds),
   ]);
 
   const replyCount = new Map<string, number>();
@@ -241,9 +250,31 @@ async function decoratePosts(
       ? (slugById.get(row.bet_bookmaker_id) ?? null)
       : null,
     reply_count: replyCount.get(row.id) ?? 0,
+    bet_is_push: !!row.bet_id && pushIds.has(row.bet_id),
     isEditorial: admins.has(row.author_id),
     pinned: pinnedIds.has(row.id),
   }));
+}
+
+/**
+ * Vilka void-spel som är rättade som Push. bets.is_push finns inte i
+ * planket-vyn och andras spel är inte läsbara för betraktaren, så den här
+ * enda kolumnen läses med service role. Saknas kolumnen (db/bet-push.sql
+ * inte körd) eller nyckeln visas spelen som Void.
+ */
+async function fetchPushBetIds(betIds: string[]): Promise<Set<string>> {
+  if (!betIds.length) return new Set();
+  try {
+    const { data, error } = await createAdminClient()
+      .from("bets")
+      .select("id")
+      .in("id", betIds)
+      .eq("is_push", true);
+    if (error) return new Set();
+    return new Set((data ?? []).map((b) => b.id as string));
+  } catch {
+    return new Set();
+  }
 }
 
 /**

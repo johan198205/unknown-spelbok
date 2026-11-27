@@ -133,10 +133,6 @@ export default defineTextArea({
     "planket.bet.odds": "Odds",
     "planket.bet.market": "Spel",
     "planket.bet.stake": "Insats",
-    "planket.bet.settled": "Resultat",
-    "planket.bet.outcomeWin": "Vinst {amount}",
-    "planket.bet.outcomeLoss": "Förlust {amount}",
-    "planket.bet.outcomeVoid": "Void {amount}",
     "planket.bet.roiTitle": "ROI i spelboken",
 
     // ---------- Kupongkortet ----------
@@ -274,10 +270,6 @@ export default defineTextArea({
     "planket.thread.guest.after": "Efter länkarna under tråden för utloggade",
     "planket.thread.authorFallback":
       "Visas som namn när kommentarens författare saknar användarnamn",
-    "planket.bet.settled": "Rubrik över utfallet på ett rättat spel",
-    "planket.bet.outcomeWin": "Utfall på vunnet spel. {amount} är nettot, t.ex. +1 196 kr",
-    "planket.bet.outcomeLoss": "Utfall på förlorat spel. {amount} är nettot, t.ex. −1 300 kr",
-    "planket.bet.outcomeVoid": "Utfall på void-spel. {amount} är 0 kr",
     "planket.bet.roiTitle": "Tooltip på ROI-badgen vid författarens namn",
     "planket.coupon.metaCombo":
       "Överraden på en kupong med flera spel. {count} är antalet",

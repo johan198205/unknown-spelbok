@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/components/TextsProvider";
+import { SettleStatusBadge } from "@/components/bets/SettleStatusBadge";
 import { getBookmakerLogoUrl } from "@/lib/bookmakers";
 import { parseMatchSides } from "@/lib/logos";
 import { formatPick } from "@/lib/picks";
@@ -10,9 +11,10 @@ import {
   planketKr,
   planketOdds,
   postBookmakerHref,
-  settledOutcome,
   type PlanketPost,
 } from "@/lib/planket";
+import { settleChoiceOf } from "@/lib/settle-choices";
+import type { BetResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
   BookmakerPlate,
@@ -23,11 +25,13 @@ import {
 
 /**
  * Spelkortet i ett inlägg. Samma mörka, avgränsade rutor som Spreadsheets
- * kortvy — match, spel, insats, odds och resultat — men anpassat till
+ * kortvy — match, spel, insats, odds och status — men anpassat till
  * Plankets smalare kolumn. Ett och samma kort i desktop och mobil; rutorna
  * lägger sig tre i bredd när det finns plats och staplas annars.
  *
- * Kantlinjen bär statusen: grön vunnet, röd förlorat, grå öppet.
+ * Kantlinjen bär statusen: grön vunnet, röd förlorat, grå öppet. Under
+ * spelet visas samma statusruta som i spelboken; beloppet räknas inte ut
+ * eftersom insats och odds redan står i kortet.
  */
 
 type Sides = { home: string; away: string };
@@ -49,7 +53,10 @@ export function PostBetCard({ post }: { post: PlanketPost }) {
   const odds = planketOdds(post.bet_odds);
   const stake = planketKr(Number(post.bet_stake ?? 0), { t });
   const kickoff = planketKickoff(post.kickoff, t);
-  const outcome = settledOutcome(post, t);
+  const status = settleChoiceOf({
+    result: (post.bet_result ?? "open") as BetResult,
+    is_push: post.bet_is_push,
+  });
   const bookLogo = getBookmakerLogoUrl(post.bet_bookmaker_logo);
   const border = betBorderColor(post.bet_result);
   const bookHref = postBookmakerHref(post);
@@ -113,20 +120,10 @@ export function PostBetCard({ post }: { post: PlanketPost }) {
         </div>
       </div>
 
-      {/* Resultat och spelbolag */}
-      <div className="mt-3 flex items-end gap-3 border-t border-line-soft pt-3">
+      {/* Status och spelbolag */}
+      <div className="mt-3 flex items-center gap-3 border-t border-line-soft pt-3">
         <div className="min-w-0 flex-1">
-          {outcome ? (
-            <>
-              <FieldLabel>{t("planket.bet.settled")}</FieldLabel>
-              <span
-                className="whitespace-nowrap font-mono-num text-[17px] font-semibold tabular-nums"
-                style={{ color: outcome.color }}
-              >
-                {outcome.label}
-              </span>
-            </>
-          ) : null}
+          <SettleStatusBadge choice={status} />
         </div>
         <BookmakerLink href={bookHref} className="shrink-0">
           <BookmakerPlate
