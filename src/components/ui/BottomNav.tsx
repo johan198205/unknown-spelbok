@@ -120,7 +120,9 @@ function TabBody({ tab, active }: { tab: Tab; active: boolean }) {
         pending && !active ? "opacity-70" : null,
       )}
     >
-      <tab.Icon filled={lit} />
+      <span className={cn("flex", lit && "text-win")}>
+        <tab.Icon filled={lit} />
+      </span>
       {t(tab.label)}
     </span>
   );

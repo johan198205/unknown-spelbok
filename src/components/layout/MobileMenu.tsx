@@ -125,13 +125,13 @@ export function MobileMenu({ user }: { user: MobileMenuUser | null }) {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex items-center justify-between rounded-[9px] px-3 py-3 text-[15px] font-semibold text-text no-underline hover:bg-hover hover:text-text hover:no-underline",
-                    active && "bg-panel-2",
+                    active && "bg-hover",
                   )}
                 >
                   <span className="flex items-center gap-3">
                     <NavIcon
                       name={l.icon}
-                      className={cn("size-[18px] shrink-0", active ? "text-text" : "text-muted")}
+                      className={cn("size-[18px] shrink-0", active ? "text-win" : "text-muted")}
                     />
                     {t(l.label)}
                   </span>
