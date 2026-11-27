@@ -18,6 +18,7 @@ export function BookmakersGrid({
   editorMode?: boolean;
 }) {
   const t = useT();
+  const [seed, setSeed] = useState(bookmakers);
   const [items, setItems] = useState(bookmakers);
   // Ingen sortering från start: listan visas i den ordning redaktionen
   // satt (rank) tills besökaren själv väljer något.
@@ -25,9 +26,11 @@ export function BookmakersGrid({
   const [sortOpen, setSortOpen] = useState(false);
   const sortRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Ny lista från servern ersätter den lokala, utan en extra effect-rendering.
+  if (seed !== bookmakers) {
+    setSeed(bookmakers);
     setItems(bookmakers);
-  }, [bookmakers]);
+  }
 
   useEffect(() => {
     if (!sortOpen) return;
