@@ -143,7 +143,6 @@ export function BannerHtml({
           sandbox={BANNER_HTML_SANDBOX}
           loading="lazy"
           scrolling="no"
-          allowTransparency
           style={{
             display: "block",
             border: 0,

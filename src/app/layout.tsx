@@ -85,9 +85,12 @@ export default async function RootLayout({
   const textOverrides = await getTextOverrides();
 
   return (
+    // Webbläsartillägg (t.ex. Scribe) sätter attribut på <html> innan React
+    // hydrerar. Undantaget gäller bara elementets egna attribut, inte barnen.
     <html
       lang="sv"
       className={`${manrope.variable} h-full`}
+      suppressHydrationWarning
     >
       {gtmId ? <GoogleTagManager gtmId={gtmId} /> : null}
       <body className="min-h-full flex flex-col bg-bg text-text antialiased">

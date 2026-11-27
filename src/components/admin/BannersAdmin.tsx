@@ -747,7 +747,6 @@ function BannerHtmlPreview({ html }: { html: string }) {
         srcDoc={srcDoc}
         sandbox={BANNER_HTML_SANDBOX}
         scrolling="no"
-        allowTransparency
         style={{
           display: "block",
           border: 0,
