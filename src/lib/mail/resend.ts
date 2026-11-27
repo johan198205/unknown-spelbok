@@ -14,11 +14,19 @@ export const AUTH_MAIL_FROM =
 export const AUTH_MAIL_REPLY_TO =
   process.env.AUTH_MAIL_REPLY_TO || "hej@spelbok.se";
 
-/** Publik adress till sajten, utan avslutande snedstreck. */
-export function siteUrl(fallback?: string) {
-  const raw =
-    process.env.NEXT_PUBLIC_SITE_URL || fallback || "https://spelboken.com";
-  return raw.replace(/\/+$/, "");
+/**
+ * Publik adress till sajten, utan avslutande snedstreck. Hooken får med
+ * ett site_url från Supabase, men det är Supabases egen API-adress
+ * (…supabase.co/auth/v1) och kan inte användas för länkar eller bilder.
+ *
+ * spelboken.com skickar vidare till www, och den omdirigeringen bryter
+ * bilder i flera mejlklienter — så den kala domänen skrivs om till www.
+ */
+export function siteUrl() {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL || "https://www.spelboken.com";
+  return raw
+    .replace(/\/+$/, "")
+    .replace(/^https:\/\/spelboken\.com$/, "https://www.spelboken.com");
 }
 
 export type MailMessage = {

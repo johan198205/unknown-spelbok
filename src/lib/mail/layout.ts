@@ -4,7 +4,9 @@
  * sajten (globals.css). Byggt med tabeller och inline-stilar eftersom
  * Outlook och Gmail ignorerar det mesta annat.
  *
- * Loggan är PNG: SVG visas inte i Gmail eller Outlook.
+ * Loggan är en liten PNG (336×48, visas i 168×24 för skarpa skärmar): SVG
+ * visas inte i Gmail eller Outlook, och flera klienters bildproxy följer inte
+ * omdirigeringar — därför www-adressen direkt, se siteUrl().
  */
 
 import { SITE_NAME, siteUrl } from "./resend";
@@ -94,7 +96,7 @@ function renderBlock(b: Block): string {
 export function renderLayout(input: LayoutInput): string {
   const site = input.siteUrl ?? siteUrl();
   const host = site.replace(/^https?:\/\//, "");
-  const logo = `${site}/brand/logo-white.png`;
+  const logo = `${site}/brand/logo-email.png`;
 
   return `<!doctype html>
 <html lang="sv">
@@ -123,7 +125,7 @@ export function renderLayout(input: LayoutInput): string {
         <tr>
           <td align="center" style="padding:26px 16px;">
             <a href="${esc(site)}" target="_blank" style="text-decoration:none;">
-              <img src="${esc(logo)}" width="168" alt="${SITE_NAME}" style="display:block;width:168px;max-width:168px;height:auto;border:0;outline:none;color:${C.text};font-size:20px;font-weight:700;">
+              <img src="${esc(logo)}" width="168" height="24" alt="${SITE_NAME}" style="display:block;width:168px;max-width:168px;height:24px;border:0;outline:none;color:${C.text};font-size:20px;font-weight:700;">
             </a>
           </td>
         </tr>

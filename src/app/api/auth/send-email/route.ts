@@ -74,7 +74,9 @@ function verifySignature(body: string, headers: Headers, secret: string) {
 function nextFrom(redirectTo: string, site: string, fallback: string) {
   try {
     const url = new URL(redirectTo);
-    if (url.origin !== new URL(site).origin) return fallback;
+    // spelboken.com och www.spelboken.com är samma sajt.
+    const host = (h: string) => h.replace(/^www\./, "");
+    if (host(url.hostname) !== host(new URL(site).hostname)) return fallback;
     // Formulären skickar redirect_to=/auth/callback?next=…; annars är
     // redirect_to själva målsidan.
     const raw =
@@ -103,7 +105,7 @@ function confirmLink(
 
 function buildMessages(payload: HookPayload): MailMessage[] {
   const { user, email_data: d } = payload;
-  const site = siteUrl(d.site_url);
+  const site = siteUrl();
   const username =
     user.user_metadata?.username ||
     user.user_metadata?.full_name ||
