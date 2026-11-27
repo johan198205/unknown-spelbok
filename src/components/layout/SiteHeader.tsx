@@ -102,7 +102,7 @@ export async function SiteHeader() {
                 href="/installningar"
                 aria-label={t("header.profile.title")}
                 title={t("header.profile.title")}
-                className="shrink-0 no-underline hover:no-underline max-lg:order-1 lg:-ml-1.5"
+                className="flex shrink-0 no-underline hover:no-underline max-lg:order-1 lg:-ml-1.5"
               >
                 {profile.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -117,7 +117,7 @@ export async function SiteHeader() {
                   </div>
                 )}
               </Link>
-              <div className="max-lg:order-2">
+              <div className="flex max-lg:order-2">
                 <NotificationBell userId={profile.id} initialUnread={unread} />
               </div>
               {profile.role === "admin" ? (
@@ -128,10 +128,10 @@ export async function SiteHeader() {
                   {t("header.admin")}
                 </Link>
               ) : null}
-              <div className="hidden lg:block">
+              <div className="hidden lg:flex">
                 <SignOutButton />
               </div>
-              <div className="max-lg:order-3">
+              <div className="flex max-lg:order-3">
                 <MobileMenu
                   user={{
                     username: profile.username,
