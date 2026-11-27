@@ -95,7 +95,6 @@ type Draft = {
   hero_filename: string;
   hero_uploaded_at: string;
   rating: string;
-  rank: string;
   bonus: string;
   bonus_value: string;
   badge: string;
@@ -134,7 +133,6 @@ function toDraft(b: BookmakerRow): Draft {
     hero_filename: b.hero_filename ?? "",
     hero_uploaded_at: b.hero_uploaded_at ?? "",
     rating: b.rating != null ? String(b.rating).replace(".", ",") : "",
-    rank: String(b.rank),
     bonus: b.bonus ?? "",
     bonus_value: b.bonus_value != null ? String(b.bonus_value) : "",
     badge: b.badge ?? "",
@@ -161,7 +159,7 @@ function toDraft(b: BookmakerRow): Draft {
   };
 }
 
-function newDraft(rank: number): Draft {
+function newDraft(): Draft {
   return {
     id: null,
     name: "",
@@ -171,7 +169,6 @@ function newDraft(rank: number): Draft {
     hero_filename: "",
     hero_uploaded_at: "",
     rating: "",
-    rank: String(rank),
     bonus: "",
     bonus_value: "",
     badge: "",
@@ -214,7 +211,7 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
   const [seed, setSeed] = useState(items);
   const [list, setList] = useState(items);
   const [draft, setDraft] = useState<Draft>(() =>
-    items[0] ? toDraft(items[0]) : newDraft(1)
+    items[0] ? toDraft(items[0]) : newDraft()
   );
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState<Status>(null);
@@ -229,7 +226,7 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
     if (!dirty) {
       const current = draft.id ? items.find((i) => i.id === draft.id) : null;
       setDraft(
-        current ? toDraft(current) : items[0] ? toDraft(items[0]) : newDraft(1)
+        current ? toDraft(current) : items[0] ? toDraft(items[0]) : newDraft()
       );
     }
   }
@@ -279,7 +276,7 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
 
   function startNew() {
     if (!confirmLeave()) return;
-    setDraft(newDraft(list.length + 1));
+    setDraft(newDraft());
     setDirty(true);
     setStatus(null);
   }
@@ -297,10 +294,6 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
       rank: i + 1,
     }));
     setList(next);
-    if (!dirty) {
-      const own = next.find((b) => b.id === draft.id);
-      if (own) setDraft((d) => ({ ...d, rank: String(own.rank) }));
-    }
 
     startTransition(async () => {
       await reorderBookmakers(next.map((b) => b.id));
@@ -354,7 +347,6 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
         hero_filename: draft.hero_filename || null,
         hero_uploaded_at: draft.hero_uploaded_at || null,
         rating: parseNum(draft.rating),
-        rank: parseNum(draft.rank),
         bonus: draft.bonus,
         bonus_value: parseNum(draft.bonus_value) ?? 0,
         badge: draft.badge,
@@ -389,6 +381,9 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
       setStatus({ tone: "ok", text: "Ändringarna är sparade." });
     });
   }
+
+  const ownIndex = list.findIndex((b) => b.id === draft.id);
+  const previewRank = ownIndex >= 0 ? ownIndex + 1 : list.length + 1;
 
   const paymentChips = [
     ...PAYMENT_OPTIONS,
@@ -425,10 +420,11 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
             items={list.map((b) => b.id)}
             strategy={verticalListSortingStrategy}
           >
-            {list.map((b) => (
+            {list.map((b, i) => (
               <SortableBookmakerRow
                 key={b.id}
                 bookmaker={b}
+                position={i + 1}
                 selected={b.id === draft.id}
                 onSelect={() => select(b)}
                 onToggleActive={() => toggleActive(b)}
@@ -476,14 +472,6 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
                 onChange={(e) => patch({ rating: e.target.value })}
                 inputMode="decimal"
                 placeholder="4,7"
-                className={cn(monoInputClass, "text-text")}
-              />
-            </Field>
-            <Field label="Rank">
-              <input
-                value={draft.rank}
-                onChange={(e) => patch({ rank: e.target.value })}
-                inputMode="numeric"
                 className={cn(monoInputClass, "text-text")}
               />
             </Field>
@@ -862,7 +850,7 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
               slug: draft.slug,
               logo_url: draft.logo_url || null,
               hero_url: draft.hero_url || null,
-              rank: parseNum(draft.rank) ?? 0,
+              rank: previewRank,
               rating: parseNum(draft.rating),
               bonus: draft.bonus || null,
               bonus_value: parseNum(draft.bonus_value) ?? 0,
@@ -924,11 +912,14 @@ export function BookmakersAdmin({ items }: { items: BookmakerRow[] }) {
 
 function SortableBookmakerRow({
   bookmaker,
+  position,
   selected,
   onSelect,
   onToggleActive,
 }: {
   bookmaker: BookmakerRow;
+  /** Platsen i listan — samma ordning som på sajten. */
+  position: number;
   selected: boolean;
   onSelect: () => void;
   onToggleActive: () => void;
@@ -970,9 +961,9 @@ function SortableBookmakerRow({
 
       <span
         className="font-mono-num w-5 shrink-0 text-[14px] font-semibold"
-        style={{ color: rankColor(bookmaker.rank) }}
+        style={{ color: rankColor(position) }}
       >
-        {bookmaker.rank}
+        {position}
       </span>
 
       <span className="flex h-[30px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-panel-2">

@@ -52,6 +52,13 @@ export function BookmakersGrid({
     return list;
   }, [items, sortBy]);
 
+  // Siffran på kortet är platsen i redaktionens ordning bland de bolag som
+  // visas, inte det sparade rankvärdet (som kan ha luckor).
+  const position = useMemo(() => {
+    const byRank = items.slice().sort((a, b) => a.rank - b.rank);
+    return new Map(byRank.map((b, i) => [b.id, i + 1]));
+  }, [items]);
+
   if (!bookmakers.length) {
     return (
       <div className="rounded-[12px] border border-line bg-panel px-6 py-12 text-center text-muted">
@@ -114,7 +121,7 @@ export function BookmakersGrid({
         {filtered.map((b) => (
           <BookmakerCard
             key={b.id}
-            data={b}
+            data={{ ...b, rank: position.get(b.id) ?? b.rank }}
             compactOnMobile
             src="spelbolag"
             editorMode={editorMode}
