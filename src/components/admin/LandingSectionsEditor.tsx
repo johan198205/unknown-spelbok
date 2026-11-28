@@ -163,7 +163,7 @@ export function LandingSectionsEditor({
             />
           </Field>
         </div>
-        <Field label="Mockup-bild (sökväg eller URL)">
+        <Field label="Mockup-bild eller video (sökväg eller URL, .mp4 visas som tyst loop)">
           <input
             value={value.hero.image}
             onChange={(e) => patchHero({ image: e.target.value })}

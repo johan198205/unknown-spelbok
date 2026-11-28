@@ -55,9 +55,9 @@ export const DEFAULT_LANDING: LandingContent = {
     body: "Bokför varje spel, se din riktiga ROI och sluta gissa. Jämför dig med andra i topplistorna där bara siffrorna talar.",
     primaryCta: { label: "Börja bokföra gratis", href: "/registrera" },
     secondaryCta: { label: "Se ett publikt spreadsheet", href: "/topplista" },
-    image: "/mockups/spelbok-devices.png",
+    image: "/mockups/spelboken-hero.mp4",
     imageAlt:
-      "Spelboken på laptop och mobil — dashboard med netto, ROI, vinstprocent och bokförda spel.",
+      "Spelboken i drift: spel som rättas automatiskt i spreadsheetet, statistik med netto och ROI, och topplistan.",
   },
   howItWorks: {
     title: "Så funkar det",

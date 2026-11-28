@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Emblem } from "@/components/brand/Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { Badge, Panel } from "@/components/ui/Panel";
+import { HeroVideo } from "@/components/landing/HeroVideo";
 import { LeaderboardTable } from "@/components/topplista/LeaderboardTable";
 import { fetchLandingPage } from "@/lib/landing-content.server";
 import { fetchSiteSettings } from "@/lib/site-settings";
@@ -46,6 +47,12 @@ function LandingImage({
     />
   );
 }
+
+const isVideo = (src: string) => /\.(mp4|webm)(\?.*)?$/i.test(src);
+
+/** Förhandsbilden ligger bredvid videon: hero.mp4 → hero-poster.jpg. */
+const videoPoster = (src: string) =>
+  src.replace(/\.(mp4|webm)(\?.*)?$/i, "-poster.jpg");
 
 export async function generateMetadata(): Promise<Metadata> {
   const landing = await fetchLandingPage();
@@ -131,15 +138,25 @@ export default async function LandingPage() {
         </div>
 
         <div className="relative md:-mr-4 lg:-mr-8 xl:-mr-12">
-          <LandingImage
-            src={landing.hero.image}
-            alt={landing.hero.imageAlt}
-            width={979}
-            height={624}
-            priority
-            sizes="(min-width: 768px) 640px, 100vw"
-            className="mx-auto w-full max-w-[640px] object-contain drop-shadow-[0_28px_50px_rgba(0,0,0,.35)] md:max-w-none md:scale-[1.08] md:origin-center lg:scale-[1.14]"
-          />
+          {isVideo(landing.hero.image) ? (
+            // Videon har sajtens bakgrundsfärg i kanterna, så den behöver ingen skugga.
+            <HeroVideo
+              src={landing.hero.image}
+              poster={videoPoster(landing.hero.image)}
+              label={landing.hero.imageAlt}
+              className="mx-auto block h-auto w-full max-w-[640px] md:max-w-none md:scale-[1.08] md:origin-center lg:scale-[1.14]"
+            />
+          ) : (
+            <LandingImage
+              src={landing.hero.image}
+              alt={landing.hero.imageAlt}
+              width={979}
+              height={624}
+              priority
+              sizes="(min-width: 768px) 640px, 100vw"
+              className="mx-auto w-full max-w-[640px] object-contain drop-shadow-[0_28px_50px_rgba(0,0,0,.35)] md:max-w-none md:scale-[1.08] md:origin-center lg:scale-[1.14]"
+            />
+          )}
         </div>
       </section>
 
