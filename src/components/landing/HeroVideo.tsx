@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from "react";
 
+const EDGE_MASK =
+  "linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 95%, transparent)";
+
 /** Tyst loop i startsidans hero. Står still på förhandsbilden för den som valt reducerad rörelse. */
 export function HeroVideo({
   src,
@@ -43,6 +46,16 @@ export function HeroVideo({
       width={1440}
       height={918}
       className={className}
+      style={{
+        // Webbläsare färghanterar video olika, så videons bakgrund kan bli en nyans
+        // mörkare än sidans och synas som en ruta. Lighten låter sidans bakgrund vinna
+        // där videon är mörkare; masken tonar ut kanterna för säkerhets skull.
+        mixBlendMode: "lighten",
+        maskImage: EDGE_MASK,
+        WebkitMaskImage: EDGE_MASK,
+        maskComposite: "intersect",
+        WebkitMaskComposite: "source-in",
+      }}
     />
   );
 }
