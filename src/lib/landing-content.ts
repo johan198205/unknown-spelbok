@@ -57,7 +57,7 @@ export const DEFAULT_LANDING: LandingContent = {
     secondaryCta: { label: "Se ett publikt spreadsheet", href: "/topplista" },
     image: "/mockups/spelboken-hero.mp4",
     imageAlt:
-      "Spelboken i drift: spel som rättas automatiskt i spreadsheetet, statistik med netto och ROI, och topplistan.",
+      "Spelboken i drift: bokförda spel i spreadsheetet, statistik med netto och ROI, och topplistan.",
   },
   howItWorks: {
     title: "Så funkar det",
