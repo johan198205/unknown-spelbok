@@ -1,13 +1,25 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin, requireSuperadmin } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { logAdmin } from "@/lib/admin/log";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export async function setUserRole(userId: string, role: "user" | "admin") {
-  await requireSuperadmin();
+/**
+ * Server actions som kastar visar Nexts felsida i produktion, så fel
+ * returneras i stället och visas i dialogen.
+ */
+type ActionResult = { error: string | null };
+
+export async function setUserRole(
+  userId: string,
+  role: "user" | "admin"
+): Promise<ActionResult> {
+  const me = await requireAdmin();
+  if (!me.is_superadmin) {
+    return { error: "Bara superadmin kan ändra roller." };
+  }
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
@@ -20,16 +32,20 @@ export async function setUserRole(userId: string, role: "user" | "admin") {
     // Superadmin kräver adminroll, så flaggan följer med ner.
     .update(role === "user" ? { role, is_superadmin: false } : { role })
     .eq("id", userId);
-  if (error) throw new Error(error.message);
+  if (error) return { error: error.message };
 
   await logAdmin("user.role_changed", `användare ${profile?.username ?? userId}`, {
     userId,
     role,
   });
   revalidatePath("/admin/anvandare");
+  return { error: null };
 }
 
-export async function setUserBanned(userId: string, banned: boolean) {
+export async function setUserBanned(
+  userId: string,
+  banned: boolean
+): Promise<ActionResult> {
   await requireAdmin();
   const supabase = await createClient();
   const { data: profile } = await supabase
@@ -42,7 +58,7 @@ export async function setUserBanned(userId: string, banned: boolean) {
     .from("profiles")
     .update({ banned })
     .eq("id", userId);
-  if (error) throw new Error(error.message);
+  if (error) return { error: error.message };
 
   await logAdmin(
     banned ? "user.banned" : "user.unbanned",
@@ -50,6 +66,7 @@ export async function setUserBanned(userId: string, banned: boolean) {
     { userId, banned }
   );
   revalidatePath("/admin/anvandare");
+  return { error: null };
 }
 
 export type AdminUserRow = {

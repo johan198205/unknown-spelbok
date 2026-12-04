@@ -23,14 +23,14 @@ export default defineTextArea({
     "import.tabs.excel": "Excel / CSV",
     "import.tabs.image": "Bild",
     "import.drop.file": "Dra hit din fil eller välj den nedan",
-    "import.drop.image": "Dra hit en bild eller välj den nedan",
+    "import.drop.image": "Dra hit en eller flera bilder eller välj dem nedan",
     "import.drop.fileBusy": "Läser filen…",
-    "import.drop.imageBusy": "AI tolkar bilden…",
+    "import.drop.imageBusy": "AI tolkar bilderna…",
     "import.drop.fileLimits": ".xlsx eller .csv · max 2 MB · max 1000 rader",
     "import.drop.imageLimits":
-      "JPEG, PNG eller WebP · max 5 MB · skärmdump av tabell eller kupong",
+      "JPEG, PNG eller WebP · max 5 MB per bild · upp till 10 bilder · skärmdump av tabell eller kupong",
     "import.drop.chooseFile": "Välj fil",
-    "import.drop.chooseImage": "Välj bild",
+    "import.drop.chooseImage": "Välj bilder",
     "import.template.download": "Ladda ner mall ›",
 
     // Importmallen (Excel-filen som laddas ner)
@@ -62,6 +62,10 @@ export default defineTextArea({
     "import.image.tooLarge": "Bilden är för stor (max 5 MB).",
     "import.image.unreadable": "Kunde inte läsa bilden.",
     "import.image.failed": "Kunde inte tolka bilden.",
+    "import.image.tooMany": "Välj högst {max} bilder åt gången.",
+    "import.image.multiFilename": "{count} bilder",
+    "import.api.aiUnavailable":
+      "Bildtolkningen är inte tillgänglig just nu. Försök igen senare eller importera via Excel / CSV.",
     "import.vision.invalidJson": "AI returnerade ogiltig JSON",
     "import.vision.noBets": "AI returnerade inga spel",
     "import.vision.refused": "Modellen avböjde att tolka bilden",

@@ -1,7 +1,9 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/import/rate-limit";
 import {
   DAILY_IMAGE_IMPORT_LIMIT,
+  MAX_IMAGES_PER_IMPORT,
   MAX_IMPORT_IMAGE_BYTES,
   type ImportFromImageResponse,
 } from "@/lib/import/types";
@@ -30,7 +32,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: t("import.api.notLoggedIn") }, { status: 401 });
   }
 
-  const minute = rateLimit(`import-image:${user.id}`, 3, 60_000);
+  const minute = rateLimit(`import-image:${user.id}`, MAX_IMAGES_PER_IMPORT, 60_000);
   if (!minute.allowed) {
     return NextResponse.json(
       { error: t("import.api.imageRateLimited") },
@@ -129,6 +131,14 @@ export async function POST(request: Request) {
       );
     }
     console.error("import/from-image", error);
+    // Fel från Anthropic (slut på krediter, överbelastning, fel modell) är
+    // inget användaren kan rätta i bilden.
+    if (error instanceof Anthropic.APIError) {
+      return NextResponse.json(
+        { error: t("import.api.aiUnavailable") },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { error: t("import.image.failed") },
       { status: 502 }

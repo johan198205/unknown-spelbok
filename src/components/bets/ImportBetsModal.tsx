@@ -14,7 +14,9 @@ import {
   DEFAULT_UNIT_VALUE,
   IMPORT_FIELDS,
   IMPORT_FIELD_LABEL_KEYS,
+  MAX_IMAGES_PER_IMPORT,
   MAX_IMPORT_IMAGE_BYTES,
+  MAX_IMPORT_ROWS,
   REQUIRED_IMPORT_FIELDS,
   type ColumnMapping,
   type ImportCommitResponse,
@@ -66,6 +68,16 @@ function resultClass(result: ImportedBet["result"]) {
 function formatDate(iso: string | null) {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString("sv-SE");
+}
+
+/** Samma bilder i samma ordning ger samma hash, så dubblettkollen håller. */
+async function combineHashes(hashes: string[]): Promise<string> {
+  const data = new TextEncoder().encode(hashes.join(":"));
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 12);
 }
 
 function readFileAsBase64(file: File, t: TFunction): Promise<string> {
@@ -217,50 +229,71 @@ function ImportBetsModal({
     }
   }
 
-  async function handleImageFile(file: File | null | undefined) {
-    if (!file) return;
+  async function handleImageFiles(files: File[]) {
+    if (!files.length) return;
     setError(null);
 
-    const mime = file.type;
-    if (
-      !(ALLOWED_IMPORT_IMAGE_MIMES as readonly string[]).includes(mime)
-    ) {
-      setError(t("import.image.wrongType"));
+    if (files.length > MAX_IMAGES_PER_IMPORT) {
+      setError(t("import.image.tooMany", { max: MAX_IMAGES_PER_IMPORT }));
       return;
     }
-    if (file.size > MAX_IMPORT_IMAGE_BYTES) {
-      setError(t("import.image.tooLarge"));
-      return;
+    for (const file of files) {
+      if (
+        !(ALLOWED_IMPORT_IMAGE_MIMES as readonly string[]).includes(file.type)
+      ) {
+        setError(t("import.image.wrongType"));
+        return;
+      }
+      if (file.size > MAX_IMPORT_IMAGE_BYTES) {
+        setError(t("import.image.tooLarge"));
+        return;
+      }
     }
 
     setBusy(true);
     try {
-      const image_base64 = await readFileAsBase64(file, t);
-      const res = await fetch("/api/import/from-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          image_base64,
-          mime,
-          filename: file.name || "bildimport",
-        }),
-      });
-      const json = (await res.json()) as ImportFromImageResponse & {
-        error?: string;
-      };
-      if (!res.ok) {
-        setError(json.error || t("import.image.failed"));
-        return;
+      // En bild i taget: varje tolkning tar flera sekunder och servern
+      // begränsar antalet anrop per minut.
+      const results: ImportFromImageResponse[] = [];
+      for (const file of files) {
+        const image_base64 = await readFileAsBase64(file, t);
+        const res = await fetch("/api/import/from-image", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image_base64,
+            mime: file.type,
+            filename: file.name || "bildimport",
+          }),
+        });
+        const json = (await res.json()) as ImportFromImageResponse & {
+          error?: string;
+        };
+        if (!res.ok) {
+          const message = json.error || t("import.image.failed");
+          setError(
+            files.length > 1 ? `${file.name || "Bild"}: ${message}` : message
+          );
+          return;
+        }
+        results.push(json);
       }
 
+      const first = results[0];
       const nextParsed: ParsedFile = {
-        filename: json.filename,
-        fileHash: json.file_hash,
-        headers: Object.keys(json.mapping),
-        rows: json.rows,
-        notices: json.notices ?? [],
+        filename:
+          results.length > 1
+            ? t("import.image.multiFilename", { count: results.length })
+            : first.filename,
+        fileHash:
+          results.length > 1
+            ? await combineHashes(results.map((r) => r.file_hash))
+            : first.file_hash,
+        headers: Object.keys(first.mapping),
+        rows: results.flatMap((r) => r.rows).slice(0, MAX_IMPORT_ROWS),
+        notices: [...new Set(results.flatMap((r) => r.notices ?? []))],
       };
-      await applyPreview(nextParsed, json.mapping, "image");
+      await applyPreview(nextParsed, first.mapping, "image");
     } catch (e) {
       setError(
         e instanceof Error ? e.message : t("import.image.failed")
@@ -395,7 +428,7 @@ function ImportBetsModal({
             onModeChange={setFileMode}
             busy={busy}
             onExcelFile={handleExcelFile}
-            onImageFile={handleImageFile}
+            onImageFiles={handleImageFiles}
           />
         ) : null}
 
@@ -501,21 +534,21 @@ function FileStep({
   onModeChange,
   busy,
   onExcelFile,
-  onImageFile,
+  onImageFiles,
 }: {
   mode: FileMode;
   onModeChange: (mode: FileMode) => void;
   busy: boolean;
   onExcelFile: (file: File | null | undefined) => void;
-  onImageFile: (file: File | null | undefined) => void;
+  onImageFiles: (files: File[]) => void;
 }) {
   const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
-  function onFile(file: File | null | undefined) {
-    if (mode === "image") onImageFile(file);
-    else onExcelFile(file);
+  function onFiles(files: FileList | null | undefined) {
+    if (mode === "image") onImageFiles(Array.from(files ?? []));
+    else onExcelFile(files?.[0]);
   }
 
   return (
@@ -559,7 +592,7 @@ function FileStep({
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          onFile(e.dataTransfer.files?.[0]);
+          onFiles(e.dataTransfer.files);
         }}
         className={cn(
           "flex flex-col items-center justify-center gap-3 rounded-[12px] border border-dashed px-6 py-12 text-center transition",
@@ -585,9 +618,10 @@ function FileStep({
           ref={inputRef}
           type="file"
           accept={mode === "image" ? IMAGE_ACCEPT : ".xlsx,.csv"}
+          multiple={mode === "image"}
           className="hidden"
           onChange={(e) => {
-            onFile(e.target.files?.[0]);
+            onFiles(e.target.files);
             e.target.value = "";
           }}
         />

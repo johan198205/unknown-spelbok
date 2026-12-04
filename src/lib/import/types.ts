@@ -138,6 +138,8 @@ export const MAX_IMPORT_ROWS = 1000;
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 /** Skärmdumpar är ofta tyngre än Excel-filer. */
 export const MAX_IMPORT_IMAGE_BYTES = 5 * 1024 * 1024;
+/** Bilder per uppladdning. Varje bild är ett eget AI-anrop. */
+export const MAX_IMAGES_PER_IMPORT = 10;
 export const ALLOWED_IMPORT_IMAGE_MIMES = [
   "image/jpeg",
   "image/png",
@@ -177,4 +179,4 @@ export const IMAGE_COLUMN_MAPPING: ColumnMapping = {
 
 export const DEFAULT_UNIT_VALUE = 100;
 /** Max AI-bildtolkningar per användare och dygn (minnesbaserat). */
-export const DAILY_IMAGE_IMPORT_LIMIT = 20;
+export const DAILY_IMAGE_IMPORT_LIMIT = 50;

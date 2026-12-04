@@ -53,6 +53,7 @@ export function UsersAdminView({
     nextBanned?: boolean;
   }>(null);
   const [pending, startTransition] = useTransition();
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const pageSize = 20;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
@@ -329,23 +330,37 @@ export function UsersAdminView({
             <p className="mt-2 text-[14px] text-muted">
               {confirm.user.username} · {confirm.user.email}
             </p>
+            {confirmError ? (
+              <p className="mt-3 rounded-[9px] border border-loss/40 bg-loss/15 px-3 py-2 text-[13.5px] text-loss">
+                {confirmError}
+              </p>
+            ) : null}
             <div className="mt-5 flex gap-2.5">
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => {
                   startTransition(async () => {
+                    let result: { error: string | null } = { error: null };
                     if (confirm.type === "role" && confirm.nextRole) {
-                      await setUserRole(confirm.user.id, confirm.nextRole);
+                      result = await setUserRole(
+                        confirm.user.id,
+                        confirm.nextRole
+                      );
                     } else if (
                       confirm.type === "ban" &&
                       confirm.nextBanned != null
                     ) {
-                      await setUserBanned(
+                      result = await setUserBanned(
                         confirm.user.id,
                         confirm.nextBanned
                       );
                     }
+                    if (result.error) {
+                      setConfirmError(result.error);
+                      return;
+                    }
+                    setConfirmError(null);
                     setConfirm(null);
                     router.refresh();
                   });
@@ -356,7 +371,10 @@ export function UsersAdminView({
               </button>
               <button
                 type="button"
-                onClick={() => setConfirm(null)}
+                onClick={() => {
+                  setConfirmError(null);
+                  setConfirm(null);
+                }}
                 className="rounded-[9px] border border-line-strong bg-panel-2 px-4 py-2.5 font-semibold text-text-soft"
               >
                 Avbryt
