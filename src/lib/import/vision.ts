@@ -22,7 +22,7 @@ import { createT, type TFunction } from "@/lib/texts";
 const MODEL =
   process.env.ANTHROPIC_VISION_MODEL ||
   process.env.ANTHROPIC_MODEL ||
-  "claude-sonnet-4-5";
+  "claude-sonnet-5";
 const MAX_TOKENS = 8192;
 const TIMEOUT_MS = 60_000;
 
