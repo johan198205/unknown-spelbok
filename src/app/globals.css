@@ -367,6 +367,16 @@
   }
 }
 
+/* Importstapeln när förloppet är okänt: ett band som glider fram och tillbaka. */
+@keyframes sbindeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
 /*
   Base styles MUST live in @layer base so Tailwind utilities
   (text-text, text-muted, …) on <Link>/<a> win over defaults.

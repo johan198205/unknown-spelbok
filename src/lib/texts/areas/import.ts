@@ -25,7 +25,10 @@ export default defineTextArea({
     "import.drop.file": "Dra hit din fil eller välj den nedan",
     "import.drop.image": "Dra hit en eller flera bilder eller välj dem nedan",
     "import.drop.fileBusy": "Läser filen…",
-    "import.drop.imageBusy": "AI tolkar bilderna…",
+    "import.drop.imageBusy": "AI tolkar bilden…",
+    "import.drop.imageProgress": "AI tolkar bild {current} av {total}…",
+    "import.drop.imageWait": "Det tar några sekunder per bild. Stäng inte rutan.",
+    "import.drop.preparing": "Förbereder förhandsgranskningen…",
     "import.drop.fileLimits": ".xlsx eller .csv · max 2 MB · max 1000 rader",
     "import.drop.imageLimits":
       "JPEG, PNG eller WebP · max 5 MB per bild · upp till 10 bilder · skärmdump av tabell eller kupong",

@@ -70,6 +70,46 @@ function formatDate(iso: string | null) {
   return new Date(iso).toLocaleDateString("sv-SE");
 }
 
+type ImportProgress = {
+  phase: "image" | "preview";
+  current: number;
+  total: number;
+};
+
+function busyLabel(
+  mode: FileMode,
+  progress: ImportProgress | null,
+  t: TFunction
+) {
+  if (mode !== "image") return t("import.drop.fileBusy");
+  if (progress?.phase === "preview") return t("import.drop.preparing");
+  if (progress && progress.total > 1) {
+    return t("import.drop.imageProgress", {
+      current: progress.current,
+      total: progress.total,
+    });
+  }
+  return t("import.drop.imageBusy");
+}
+
+/** Stapeln står aldrig still på noll och når 100 först när allt är klart. */
+function progressPercent({ phase, current, total }: ImportProgress) {
+  if (phase === "preview") return 95;
+  return Math.max(8, ((current - 0.5) / total) * 90);
+}
+
+function Spinner({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-block shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-cyan",
+        className
+      )}
+    />
+  );
+}
+
 /** Samma bilder i samma ordning ger samma hash, så dubblettkollen håller. */
 async function combineHashes(hashes: string[]): Promise<string> {
   const data = new TextEncoder().encode(hashes.join(":"));
@@ -132,6 +172,7 @@ function ImportBetsModal({
   const [step, setStep] = useState<Step>("file");
   const [fileMode, setFileMode] = useState<FileMode>("excel");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [parsed, setParsed] = useState<ParsedFile | null>(null);
@@ -255,7 +296,8 @@ function ImportBetsModal({
       // En bild i taget: varje tolkning tar flera sekunder och servern
       // begränsar antalet anrop per minut.
       const results: ImportFromImageResponse[] = [];
-      for (const file of files) {
+      for (const [index, file] of files.entries()) {
+        setProgress({ phase: "image", current: index + 1, total: files.length });
         const image_base64 = await readFileAsBase64(file, t);
         const res = await fetch("/api/import/from-image", {
           method: "POST",
@@ -279,6 +321,7 @@ function ImportBetsModal({
         results.push(json);
       }
 
+      setProgress({ phase: "preview", current: files.length, total: files.length });
       const first = results[0];
       const nextParsed: ParsedFile = {
         filename:
@@ -300,6 +343,7 @@ function ImportBetsModal({
       );
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   }
 
@@ -427,6 +471,7 @@ function ImportBetsModal({
             mode={fileMode}
             onModeChange={setFileMode}
             busy={busy}
+            progress={progress}
             onExcelFile={handleExcelFile}
             onImageFiles={handleImageFiles}
           />
@@ -478,7 +523,14 @@ function ImportBetsModal({
                     : undefined
                 }
               >
-                {busy ? t("import.map.reading") : t("import.map.continue")}
+                {busy ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Spinner className="size-4" />
+                    {t("import.map.reading")}
+                  </span>
+                ) : (
+                  t("import.map.continue")
+                )}
               </Button>
               {missingRequired.length ? (
                 <span className="text-[13px] text-muted">
@@ -498,9 +550,14 @@ function ImportBetsModal({
               disabled={busy || !selected.size}
               onClick={() => void commit()}
             >
-              {busy
-                ? t("import.preview.importing")
-                : t("import.preview.submit", { count: selected.size })}
+              {busy ? (
+                <span className="inline-flex items-center gap-2">
+                  <Spinner className="size-4" />
+                  {t("import.preview.importing")}
+                </span>
+              ) : (
+                t("import.preview.submit", { count: selected.size })
+              )}
             </Button>
           ) : null}
 
@@ -533,12 +590,14 @@ function FileStep({
   mode,
   onModeChange,
   busy,
+  progress,
   onExcelFile,
   onImageFiles,
 }: {
   mode: FileMode;
   onModeChange: (mode: FileMode) => void;
   busy: boolean;
+  progress: ImportProgress | null;
   onExcelFile: (file: File | null | undefined) => void;
   onImageFiles: (files: File[]) => void;
 }) {
@@ -599,21 +658,43 @@ function FileStep({
           dragging ? "border-blue bg-blue/5" : "border-line-strong bg-bg-soft"
         )}
       >
-        <Upload className="size-6 text-faint" strokeWidth={1.75} />
-        <div className="text-[15px] text-text">
+        {busy ? (
+          <Spinner className="size-6" />
+        ) : (
+          <Upload className="size-6 text-faint" strokeWidth={1.75} />
+        )}
+        <div className="text-[15px] text-text" aria-live="polite">
           {busy
-            ? mode === "image"
-              ? t("import.drop.imageBusy")
-              : t("import.drop.fileBusy")
+            ? busyLabel(mode, progress, t)
             : mode === "image"
               ? t("import.drop.image")
               : t("import.drop.file")}
         </div>
-        <div className="text-[12.5px] text-muted">
-          {mode === "image"
-            ? t("import.drop.imageLimits")
-            : t("import.drop.fileLimits")}
-        </div>
+        {busy ? (
+          <div className="flex w-full max-w-xs flex-col items-center gap-2">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-line-strong">
+              {progress ? (
+                <div
+                  className="h-full rounded-full bg-cyan transition-[width] duration-500"
+                  style={{ width: `${progressPercent(progress)}%` }}
+                />
+              ) : (
+                <div className="h-full w-1/3 animate-[sbindeterminate_1.2s_ease-in-out_infinite] rounded-full bg-cyan" />
+              )}
+            </div>
+            {mode === "image" && progress?.phase === "image" ? (
+              <div className="text-[12.5px] text-muted">
+                {t("import.drop.imageWait")}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="text-[12.5px] text-muted">
+            {mode === "image"
+              ? t("import.drop.imageLimits")
+              : t("import.drop.fileLimits")}
+          </div>
+        )}
         <input
           ref={inputRef}
           type="file"
