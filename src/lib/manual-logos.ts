@@ -88,20 +88,28 @@ export async function resolveLeagues(supabase: AnyClient, names: string[]) {
   return (name: string | null | undefined, sport?: string | null) => {
     if (!name) return null;
     const wanted = findSport(sport)?.slug;
-    for (const candidate of leagueNameCandidates(name)) {
-      const hits = byName.get(normalizeTeamName(candidate));
-      if (!hits?.length) continue;
-      // Samma liganamn kan finnas i flera sporter — sporten avgör.
-      return (wanted && hits.find((h) => h.sport === wanted)) || hits[0];
-    }
+    const hits = leagueNameCandidates(name).flatMap(
+      (candidate) => byName.get(normalizeTeamName(candidate)) ?? [],
+    );
     const fixed = leagueByName(name);
-    return fixed
+    const fixedHit = fixed
       ? {
           id: fixed.leagueId,
           sport: fixed.sport,
           logo: leagueLogoUrl(null, fixed.leagueId, fixed.sport),
         }
       : null;
+    // Samma liganamn finns i flera sporter (Eliteserien i fotboll och hockey,
+    // Nations League även i volleyboll). Ordning: spelets egen sport, den
+    // fasta listan, fotboll, och sist vad som helst.
+    return (
+      (wanted && hits.find((h) => h.sport === wanted)) ||
+      (wanted && fixedHit?.sport === wanted ? fixedHit : null) ||
+      fixedHit ||
+      hits.find((h) => h.sport === "football") ||
+      hits[0] ||
+      null
+    );
   };
 }
 
