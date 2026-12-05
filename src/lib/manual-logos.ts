@@ -9,7 +9,13 @@ import {
   teamLogoUrl,
   teamNameCandidates,
 } from "@/lib/logos";
-import { clientForSport, type ApiTeamItem } from "@/lib/apisports";
+import { after } from "next/server";
+import {
+  clientForSport,
+  PAID_REQUESTS_PER_MINUTE,
+  type ApiSportsClient,
+  type ApiTeamItem,
+} from "@/lib/apisports";
 import { findSport, isSportSlug } from "@/lib/sports";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Bet } from "@/lib/types";
@@ -169,18 +175,19 @@ function editDistance(a: string, b: string) {
   return prev[b.length];
 }
 
-/** Tak för antalet api-anrop per sidvisning; resten tas vid nästa visning. */
-const DISCOVER_MAX_PER_VIEW = 8;
+/** Tak för antalet api-anrop per sidvisning; resten tas vid nästa. */
+const DISCOVER_MAX_PER_VIEW = 10;
 const DISCOVER_MISS_TTL_MS = 24 * 60 * 60 * 1000;
+const DISCOVER_ERROR_TTL_MS = 10 * 60 * 1000;
+const DISCOVER_PENDING_MS = 5 * 60 * 1000;
 /** Lag api-sports inte hittade, per serverinstans, så de inte frågas om igen. */
 const discoverMisses = new Map<string, number>();
 
 /**
  * Slår upp lag i api-sports (/teams?search=) och sparar träffarna i `teams`
- * med service role. Returnerar "sport:normaliserat namn" → logga.
+ * med service role. Körs i after(), utanför sidans svarstid.
  */
 async function discoverTeams(items: Array<{ name: string; sport: string }>) {
-  const out = new Map<string, string>();
   const now = Date.now();
   const todo = items
     .map(({ name, sport }) => ({
@@ -190,7 +197,10 @@ async function discoverTeams(items: Array<{ name: string; sport: string }>) {
     }))
     .filter(({ key }) => (discoverMisses.get(key) ?? 0) < now)
     .slice(0, DISCOVER_MAX_PER_VIEW);
-  if (!todo.length || !process.env.SUPABASE_SERVICE_ROLE_KEY) return out;
+  if (!todo.length || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  // Markeras direkt så att samtidiga sidvisningar inte frågar om samma lag.
+  for (const { key } of todo)
+    discoverMisses.set(key, now + DISCOVER_PENDING_MS);
 
   const rows: Array<{
     id: number;
@@ -198,34 +208,43 @@ async function discoverTeams(items: Array<{ name: string; sport: string }>) {
     name: string;
     logo_url: string;
   }> = [];
-  await Promise.all(
-    todo.map(async ({ sport, clean, key }) => {
-      const query = normalizeTeamName(clean);
-      if (query.length < 3 || !isSportSlug(sport)) return;
-      try {
-        const api = clientForSport(sport, { get: (k) => process.env[k] });
-        const teams = await api.get<ApiTeamItem>("/teams", { search: query });
-        const wanted = teamNameCandidates(clean).map(normalizeTeamName);
-        const hit =
-          teams.find((t) => wanted.includes(normalizeTeamName(t.team.name))) ??
-          (teams.length === 1 ? teams[0] : undefined);
-        if (hit?.team.logo) {
-          out.set(key, hit.team.logo);
-          rows.push({
-            id: hit.team.id,
-            sport,
-            name: hit.team.name,
-            logo_url: hit.team.logo,
-          });
-        } else {
-          discoverMisses.set(key, now + DISCOVER_MISS_TTL_MS);
-        }
-      } catch {
-        // Kvoten slut eller API:t nere: initialer nu, nytt försök senare.
-        discoverMisses.set(key, now + 60 * 60 * 1000);
+  // En klient per sport, så att dess takt per minut gäller alla anrop.
+  const clients = new Map<string, ApiSportsClient>();
+  for (const { sport, clean, key } of todo) {
+    const query = normalizeTeamName(clean);
+    if (query.length < 3 || !isSportSlug(sport)) continue;
+    try {
+      let api = clients.get(sport);
+      if (!api) {
+        api = clientForSport(
+          sport,
+          { get: (k) => process.env[k] },
+          { maxPerMinute: PAID_REQUESTS_PER_MINUTE },
+        );
+        clients.set(sport, api);
       }
-    }),
-  );
+      const teams = await api.get<ApiTeamItem>("/teams", { search: query });
+      // Bara exakta namnträffar: "Nations" ska inte bli första bästa lag.
+      const wanted = teamNameCandidates(clean).map(normalizeTeamName);
+      const hit = teams.find((t) =>
+        wanted.includes(normalizeTeamName(t.team.name)),
+      );
+      if (hit?.team.logo) {
+        discoverMisses.delete(key);
+        rows.push({
+          id: hit.team.id,
+          sport,
+          name: hit.team.name,
+          logo_url: hit.team.logo,
+        });
+      } else {
+        discoverMisses.set(key, now + DISCOVER_MISS_TTL_MS);
+      }
+    } catch {
+      // Kvoten slut eller API:t nere: initialer nu, nytt försök senare.
+      discoverMisses.set(key, now + DISCOVER_ERROR_TTL_MS);
+    }
+  }
 
   if (rows.length) {
     await createAdminClient()
@@ -235,7 +254,6 @@ async function discoverTeams(items: Array<{ name: string; sport: string }>) {
         { onConflict: "id,sport" },
       );
   }
-  return out;
 }
 
 /**
@@ -394,16 +412,13 @@ async function attachTeamLogos<T extends Bet>(
       }),
   );
 
-  // Sist frågas api-sports om lag som inte finns lokalt (landslag, NBA och
-  // lag i ligor som inte synkas). Träffar sparas i lagkatalogen.
-  const stillMissing = [...unresolved.entries()].filter(
-    ([key]) => !byName.has(key),
-  );
-  const discovered = await discoverTeams(stillMissing.map(([, v]) => v));
-  for (const [key] of stillMissing) {
-    const hit = discovered.get(key);
-    if (hit) byName.set(key, { logo: hit, sport: key.split(":")[0] });
-  }
+  // Lag som inte finns lokalt (landslag, NBA, lag i ligor som inte synkas)
+  // slås upp i api-sports efter att sidan skickats och sparas i
+  // lagkatalogen. Loggan syns från nästa sidvisning.
+  const stillMissing = [...unresolved.entries()]
+    .filter(([key]) => !byName.has(key))
+    .map(([, v]) => v);
+  if (stillMissing.length) after(() => discoverTeams(stillMissing));
 
   const lookup = (name: string, bet: Bet) =>
     nhlTeamLogo(name, bet) ?? exact(name, sportOf(bet));
