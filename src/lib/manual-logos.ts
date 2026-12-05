@@ -47,7 +47,6 @@ function leagueNameCandidates(name: string) {
 export async function resolveLeagues(supabase: AnyClient, names: string[]) {
   const byName = new Map<string, LeagueHit[]>();
   const add = (name: string, hit: LeagueHit) => {
-      if (!name) return;
     const key = normalizeTeamName(name);
     const list = byName.get(key) ?? [];
     if (!list.some((h) => h.sport === hit.sport && h.id === hit.id))

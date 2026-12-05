@@ -229,6 +229,9 @@ export async function linkBetsToFixtures(bets: LinkableBet[]): Promise<number> {
       pending = left;
     }
     for (const bet of pending) misses.set(bet.id, now + MISS_TTL_MS);
+    console.info(
+      `link-fixtures: ${sport} ${ymd} kopplade ${dayBets.length - pending.length} av ${dayBets.length}`
+    );
   }
   return linked;
 }
