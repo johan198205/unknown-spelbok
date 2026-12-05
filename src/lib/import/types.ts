@@ -179,4 +179,4 @@ export const IMAGE_COLUMN_MAPPING: ColumnMapping = {
 
 export const DEFAULT_UNIT_VALUE = 100;
 /** Max AI-bildtolkningar per användare och dygn (minnesbaserat). */
-export const DAILY_IMAGE_IMPORT_LIMIT = 50;
+export const DAILY_IMAGE_IMPORT_LIMIT = 200;

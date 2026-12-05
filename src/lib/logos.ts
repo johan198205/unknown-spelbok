@@ -230,3 +230,106 @@ export function nhlTeamLogo(
 }
 
 export { normName as normalizeTeamName };
+
+/**
+ * Smeknamn och förkortningar → namnen i lagkatalogen (api-sports). Spel som
+ * skrivs in för hand eller tolkas från bild heter ofta "Man United" eller
+ * "PSG", medan katalogen har "Manchester United" och "Paris Saint Germain".
+ * Nycklarna är normaliserade (normName).
+ */
+const TEAM_ALIASES: Record<string, string[]> = {
+  "man united": ["Manchester United"],
+  "man utd": ["Manchester United"],
+  "manchester utd": ["Manchester United"],
+  "man city": ["Manchester City"],
+  spurs: ["Tottenham"],
+  "tottenham hotspur": ["Tottenham"],
+  "newcastle united": ["Newcastle"],
+  "newcastle utd": ["Newcastle"],
+  "west ham united": ["West Ham"],
+  "brighton hove albion": ["Brighton"],
+  "brighton and hove albion": ["Brighton"],
+  "wolverhampton": ["Wolves"],
+  "wolverhampton wanderers": ["Wolves"],
+  "nottm forest": ["Nottingham Forest"],
+  "nottingham": ["Nottingham Forest"],
+  "leeds united": ["Leeds"],
+  "leicester city": ["Leicester"],
+  "ipswich town": ["Ipswich"],
+  "coventry city": ["Coventry"],
+  "sheffield united": ["Sheffield Utd"],
+  "sheffield wednesday": ["Sheffield Wednesday"],
+  psg: ["Paris Saint Germain"],
+  "paris sg": ["Paris Saint Germain"],
+  "paris saint-germain": ["Paris Saint Germain"],
+  roma: ["AS Roma"],
+  milan: ["AC Milan"],
+  inter: ["Inter"],
+  "inter milan": ["Inter"],
+  "internazionale": ["Inter"],
+  juve: ["Juventus"],
+  napoli: ["Napoli"],
+  "atl madrid": ["Atletico Madrid"],
+  "atl. madrid": ["Atletico Madrid"],
+  "atletico": ["Atletico Madrid"],
+  "atletico de madrid": ["Atletico Madrid"],
+  barca: ["Barcelona"],
+  "fc barcelona": ["Barcelona"],
+  bayern: ["Bayern München", "Bayern Munich"],
+  "bayern munich": ["Bayern München"],
+  "bayern munchen": ["Bayern München"],
+  dortmund: ["Borussia Dortmund"],
+  bvb: ["Borussia Dortmund"],
+  leverkusen: ["Bayer Leverkusen"],
+  leipzig: ["RB Leipzig"],
+  frankfurt: ["Eintracht Frankfurt"],
+  gladbach: ["Borussia Mönchengladbach"],
+  stuttgart: ["VfB Stuttgart"],
+  sporting: ["Sporting CP"],
+  "sporting lissabon": ["Sporting CP"],
+  "sporting lisbon": ["Sporting CP"],
+  porto: ["FC Porto"],
+  benfica: ["Benfica"],
+  psv: ["PSV Eindhoven"],
+  lyon: ["Lyon", "Olympique Lyonnais"],
+  marseille: ["Marseille", "Olympique Marseille"],
+  "club brugge": ["Club Brugge KV"],
+  brugge: ["Club Brugge KV"],
+  kopenhamn: ["FC Copenhagen"],
+  kobenhavn: ["FC Copenhagen"],
+  copenhagen: ["FC Copenhagen"],
+  "bodo glimt": ["Bodo/Glimt"],
+  aik: ["AIK Stockholm"],
+  djurgarden: ["Djurgardens IF"],
+  hammarby: ["Hammarby FF"],
+  malmo: ["Malmo FF"],
+  "malmo ff": ["Malmo FF"],
+  "ifk goteborg": ["IFK Goteborg"],
+  goteborg: ["IFK Goteborg"],
+  hacken: ["BK Hacken"],
+  elfsborg: ["IF Elfsborg"],
+  mjallby: ["Mjallby AIF"],
+};
+
+/** Klubbförkortningar som katalogen ibland har med och ibland inte. */
+const CLUB_AFFIXES = /^(?:fc|afc|cf|sc|ac|if|ff|bk|ik|aif|sk)\s+|\s+(?:fc|afc|cf|sc|if|ff|bk|ik|aif|sk)$/i;
+
+/**
+ * Namnen ett lag kan heta i lagkatalogen: som skrivet, via smeknamn och med
+ * eller utan FC och liknande. Första träffen i katalogen vinner.
+ */
+export function teamNameCandidates(name: string) {
+  const trimmed = name.trim();
+  const norm = normName(trimmed);
+  const out = new Set<string>([trimmed]);
+  for (const alias of TEAM_ALIASES[norm] ?? []) out.add(alias);
+  const bare = norm.replace(CLUB_AFFIXES, "").trim();
+  if (bare && bare !== norm) {
+    for (const alias of TEAM_ALIASES[bare] ?? []) out.add(alias);
+    out.add(trimmed.replace(CLUB_AFFIXES, "").trim());
+  } else {
+    out.add(`${trimmed} FC`);
+    out.add(`FC ${trimmed}`);
+  }
+  return [...out];
+}

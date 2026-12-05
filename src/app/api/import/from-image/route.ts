@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
-import { rateLimit } from "@/lib/import/rate-limit";
+import { checkLimit, rateLimit, recordHit } from "@/lib/import/rate-limit";
 import {
   DAILY_IMAGE_IMPORT_LIMIT,
   MAX_IMAGES_PER_IMPORT,
@@ -16,7 +16,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/texts/server";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+// Stora tabeller ger långa svar från modellen. Över gränsen svarar Vercel med
+// en textsida i stället för JSON.
+export const maxDuration = 300;
 
 /**
  * Tolkar en skärmdump/kupong med Claude Vision och returnerar rader +
@@ -32,7 +34,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: t("import.api.notLoggedIn") }, { status: 401 });
   }
 
-  const minute = rateLimit(`import-image:${user.id}`, MAX_IMAGES_PER_IMPORT, 60_000);
+  const minute = rateLimit(`import-image:${user.id}`, MAX_IMAGES_PER_IMPORT * 2, 60_000);
   if (!minute.allowed) {
     return NextResponse.json(
       { error: t("import.api.imageRateLimited") },
@@ -40,8 +42,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const daily = rateLimit(
-    `import-image-day:${user.id}`,
+  // Bara lyckade tolkningar räknas mot dygnsgränsen.
+  const dailyKey = `import-image-day:${user.id}`;
+  const daily = checkLimit(
+    dailyKey,
     DAILY_IMAGE_IMPORT_LIMIT,
     24 * 60 * 60 * 1000
   );
@@ -114,6 +118,7 @@ export async function POST(request: Request) {
       );
     }
 
+    recordHit(dailyKey);
     const payload: ImportFromImageResponse = result;
     return NextResponse.json(payload, {
       headers: { "Cache-Control": "no-store" },

@@ -24,3 +24,20 @@ export function rateLimit(key: string, limit: number, windowMs: number) {
 
   return { allowed: true, retryAfter: 0 };
 }
+
+/** Som rateLimit, men räknar inte anropet. Kombineras med recordHit. */
+export function checkLimit(key: string, limit: number, windowMs: number) {
+  const now = Date.now();
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  hits.set(key, recent);
+  if (recent.length >= limit) {
+    return { allowed: false, retryAfter: Math.ceil((recent[0] + windowMs - now) / 1000) };
+  }
+  return { allowed: true, retryAfter: 0 };
+}
+
+export function recordHit(key: string) {
+  const times = hits.get(key) ?? [];
+  times.push(Date.now());
+  hits.set(key, times);
+}

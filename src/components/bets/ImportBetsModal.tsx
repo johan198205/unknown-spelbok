@@ -110,6 +110,18 @@ function Spinner({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Vercel svarar med en textsida (inte JSON) när en funktion tar för lång tid
+ * eller kraschar. Då blir det ett tomt objekt och det vanliga felet visas.
+ */
+async function readJson(res: Response): Promise<Record<string, unknown>> {
+  try {
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
 /** Samma bilder i samma ordning ger samma hash, så dubblettkollen håller. */
 async function combineHashes(hashes: string[]): Promise<string> {
   const data = new TextEncoder().encode(hashes.join(":"));
@@ -308,7 +320,7 @@ function ImportBetsModal({
             filename: file.name || "bildimport",
           }),
         });
-        const json = (await res.json()) as ImportFromImageResponse & {
+        const json = (await readJson(res)) as ImportFromImageResponse & {
           error?: string;
         };
         if (!res.ok) {

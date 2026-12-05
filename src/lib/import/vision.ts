@@ -24,7 +24,8 @@ const MODEL =
   process.env.ANTHROPIC_MODEL ||
   "claude-sonnet-5";
 const MAX_TOKENS = 8192;
-const TIMEOUT_MS = 60_000;
+// Två försök ryms inom routens maxDuration på 300 s.
+const TIMEOUT_MS = 140_000;
 
 export class ImportVisionError extends Error {}
 
@@ -41,7 +42,7 @@ Fält per spel (alla strängar; tom sträng om osäkert eller saknas):
 - date: datum/tid som syns (t.ex. 2025-02-16 15:00 eller 16/02/2025)
 - sport: t.ex. Fotboll, Ishockey
 - league: liganamn
-- match: matchen (hemma vs borta). Om match och spel är i samma cell, lägg lagen i match och marknaden i market
+- match: matchen (hemma vs borta). Om match och spel är i samma cell, lägg lagen i match och marknaden i market. Skriv ut lagens fullständiga namn när förkortningen är entydig ("Manchester United" i stället för "Man United", "Paris Saint Germain" i stället för "PSG", "Atletico Madrid" i stället för "Atl. Madrid"), så att lagloggorna hittas
 - market: vad som spelats (1, X, Över 2.5, ö1.5 MÅL 2A HL, Asian, osv.)
 - odds: decimalodds som syns (behåll komma eller punkt som i bilden)
 - stake: insats / units som syns

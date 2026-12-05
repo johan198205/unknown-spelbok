@@ -1,5 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { nhlTeamLogo, normalizeTeamName, parseMatchSides } from "@/lib/logos";
+import {
+  nhlTeamLogo,
+  normalizeTeamName,
+  parseMatchSides,
+  teamNameCandidates,
+} from "@/lib/logos";
 import type { Bet } from "@/lib/types";
 
 /**
@@ -21,8 +26,8 @@ export async function attachManualLogos<T extends Bet>(
   for (const bet of manual) {
     const sides = parseMatchSides(bet.match);
     if (sides) {
-      names.add(sides.home);
-      names.add(sides.away);
+      for (const name of teamNameCandidates(sides.home)) names.add(name);
+      for (const name of teamNameCandidates(sides.away)) names.add(name);
     }
   }
   if (!names.size) return bets;
@@ -57,7 +62,11 @@ export async function attachManualLogos<T extends Bet>(
     const sport = (bet.sport || "").toLowerCase().includes("hockey")
       ? "hockey"
       : "football";
-    return byName.get(`${sport}:${normalizeTeamName(name)}`)?.logo ?? null;
+    for (const candidate of teamNameCandidates(name)) {
+      const hit = byName.get(`${sport}:${normalizeTeamName(candidate)}`);
+      if (hit) return hit.logo;
+    }
+    return null;
   };
 
   return bets.map((bet) => {
