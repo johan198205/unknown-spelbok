@@ -186,7 +186,7 @@ function sportFromLogo(url: string | null | undefined) {
 }
 
 /** Tak för antalet api-anrop per sidvisning; resten tas vid nästa. */
-const DISCOVER_MAX_PER_VIEW = 10;
+const DISCOVER_MAX_PER_VIEW = 40;
 const DISCOVER_MISS_TTL_MS = 24 * 60 * 60 * 1000;
 const DISCOVER_ERROR_TTL_MS = 10 * 60 * 1000;
 const DISCOVER_PENDING_MS = 5 * 60 * 1000;
