@@ -1,10 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  leagueByName,
   nhlTeamLogo,
   normalizeTeamName,
   parseMatchSides,
+  teamLogoUrl,
   teamNameCandidates,
 } from "@/lib/logos";
+import { findSport } from "@/lib/sports";
 import type { Bet } from "@/lib/types";
 
 /**
@@ -55,13 +58,63 @@ export async function attachManualLogos<T extends Bet>(
     });
   }
 
+  // Lagkatalogen fylls bara av fotbollssynken. Hockey, basket m.fl. har sina
+  // lag och loggor bara i matchtabellen, så namn som saknas slås upp där.
+  const missing = list.filter(
+    (name) =>
+      ![...byName.keys()].some((key) =>
+        key.endsWith(`:${normalizeTeamName(name)}`)
+      )
+  );
+  for (let i = 0; i < missing.length; i += 100) {
+    const chunk = missing.slice(i, i + 100);
+    const [home, away] = await Promise.all([
+      supabase
+        .from("fixtures")
+        .select("sport, home_team, home_logo, home_team_id")
+        .in("home_team", chunk)
+        .limit(500),
+      supabase
+        .from("fixtures")
+        .select("sport, away_team, away_logo, away_team_id")
+        .in("away_team", chunk)
+        .limit(500),
+    ]);
+    const add = (
+      sport: string,
+      name: string,
+      logo: string | null,
+      teamId: number | null
+    ) => {
+      const key = `${sport}:${normalizeTeamName(name)}`;
+      if (byName.has(key)) return;
+      const url = teamLogoUrl(logo, teamId, sport);
+      if (url) byName.set(key, { logo: url, sport });
+    };
+    for (const row of (home.data || []) as Array<{
+      sport: string;
+      home_team: string;
+      home_logo: string | null;
+      home_team_id: number | null;
+    }>) {
+      add(row.sport, row.home_team, row.home_logo, row.home_team_id);
+    }
+    for (const row of (away.data || []) as Array<{
+      sport: string;
+      away_team: string;
+      away_logo: string | null;
+      away_team_id: number | null;
+    }>) {
+      add(row.sport, row.away_team, row.away_logo, row.away_team_id);
+    }
+  }
+
   const lookup = (name: string, bet: Bet) => {
     const nhl = nhlTeamLogo(name, bet);
     if (nhl) return nhl;
     // Samma lagnamn kan finnas i flera sporter (Djurgården) — sporten avgör.
-    const sport = (bet.sport || "").toLowerCase().includes("hockey")
-      ? "hockey"
-      : "football";
+    const sport =
+      findSport(bet.sport)?.slug ?? leagueByName(bet.league)?.sport ?? "football";
     for (const candidate of teamNameCandidates(name)) {
       const hit = byName.get(`${sport}:${normalizeTeamName(candidate)}`);
       if (hit) return hit.logo;

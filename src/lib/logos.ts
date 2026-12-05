@@ -108,9 +108,8 @@ export function canDeleteBet(bet: {
 
 /* ── Loggor för spel utan kopplad match (manuella och importerade) ──────────
    De har bara lag- och liganamn i klartext. Ligan slås upp på namnet och
-   NHL-lagen på NHL:s egna logofiler. Övriga lag slås upp i lagkatalogen på
-   servern (se manual-logos.ts). Hockey-API:t är inte köpt, så SHL-lagen har
-   ingen källa än och visas med initialer. */
+   NHL-lagen på NHL:s egna logofiler. Övriga lag slås upp i lagkatalogen och
+   i matchtabellen på servern (se manual-logos.ts). */
 
 function normName(value: string | null | undefined) {
   return (value || "")
