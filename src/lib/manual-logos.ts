@@ -234,12 +234,18 @@ async function discoverTeams(items: Array<{ name: string; sport: string }>) {
         clients.set(sport, api);
       }
       // Fotboll svarar med { team: {…} }, hockey och basket med lagen direkt.
-      const teams = (
-        await api.get<ApiTeamItem | ApiTeam>("/teams", { search: query })
-      ).map((item) => ("team" in item ? item.team : item));
+      const fetchTeams = async (params: Record<string, string>) =>
+        (await api!.get<ApiTeamItem | ApiTeam>("/teams", params)).map((item) =>
+          "team" in item ? item.team : item,
+        );
       // Bara exakta namnträffar: "Nations" ska inte bli första bästa lag.
       const wanted = teamNameCandidates(clean).map(normalizeTeamName);
-      const hit = teams.find((t) => wanted.includes(normalizeTeamName(t.name)));
+      const pick = (teams: ApiTeam[]) =>
+        teams.find((t) => wanted.includes(normalizeTeamName(t.name)));
+      // Fritextsökningen fungerar olika i olika sporter; exakt namn som reserv.
+      const hit =
+        pick(await fetchTeams({ search: query }).catch(() => [])) ??
+        pick(await fetchTeams({ name: clean }));
       if (hit?.logo) {
         discoverMisses.delete(key);
         rows.push({
