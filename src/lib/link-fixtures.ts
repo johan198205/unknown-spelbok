@@ -8,7 +8,7 @@ import {
   stripTrailingMarket,
   teamNameCandidates,
 } from "@/lib/logos";
-import { findSport, isSportSlug, type SportSlug } from "@/lib/sports";
+import { findSport, isSportSlug, sportDef, type SportSlug } from "@/lib/sports";
 import {
   addStockholmDays,
   stockholmDayBounds,
@@ -146,7 +146,8 @@ async function candidateFixtures(
   const { data } = await admin
     .from("fixtures")
     .select("fixture_id, home_name, away_name, kickoff")
-    .eq("sport", sport)
+    // fixtures.sport lagras som UI-etikett ("Fotboll"), inte som slug.
+    .eq("sport", sportDef(sport).label)
     .gte("kickoff", from)
     .lt("kickoff", to)
     .or(filter)

@@ -20,7 +20,7 @@ import {
   type ApiTeam,
   type ApiTeamItem,
 } from "@/lib/apisports";
-import { findSport, isSportSlug } from "@/lib/sports";
+import { findSport, isSportSlug, sportDef } from "@/lib/sports";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Bet } from "@/lib/types";
 
@@ -89,7 +89,8 @@ export async function resolveLeagues(supabase: AnyClient, names: string[]) {
     }>) {
       add(row.league_name, {
         id: row.league_id,
-        sport: row.sport,
+        // fixtures.sport är UI-etiketten ("Fotboll"); övrigt här är slugs.
+        sport: sportDef(row.sport).slug,
         logo: leagueLogoUrl(row.league_logo, row.league_id, row.sport),
       });
     }
@@ -341,7 +342,7 @@ async function attachTeamLogos<T extends Bet>(
       home_logo: string | null;
       home_team_id: number | null;
     }>) {
-      add(row.sport, row.home_name, row.home_logo, row.home_team_id);
+      add(sportDef(row.sport).slug, row.home_name, row.home_logo, row.home_team_id);
     }
     for (const row of (away.data || []) as Array<{
       sport: string;
@@ -349,7 +350,7 @@ async function attachTeamLogos<T extends Bet>(
       away_logo: string | null;
       away_team_id: number | null;
     }>) {
-      add(row.sport, row.away_name, row.away_logo, row.away_team_id);
+      add(sportDef(row.sport).slug, row.away_name, row.away_logo, row.away_team_id);
     }
   }
 
