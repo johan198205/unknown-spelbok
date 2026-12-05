@@ -14,6 +14,7 @@ import {
   clientForSport,
   PAID_REQUESTS_PER_MINUTE,
   type ApiSportsClient,
+  type ApiTeam,
   type ApiTeamItem,
 } from "@/lib/apisports";
 import { findSport, isSportSlug } from "@/lib/sports";
@@ -223,19 +224,20 @@ async function discoverTeams(items: Array<{ name: string; sport: string }>) {
         );
         clients.set(sport, api);
       }
-      const teams = await api.get<ApiTeamItem>("/teams", { search: query });
+      // Fotboll svarar med { team: {…} }, hockey och basket med lagen direkt.
+      const teams = (
+        await api.get<ApiTeamItem | ApiTeam>("/teams", { search: query })
+      ).map((item) => ("team" in item ? item.team : item));
       // Bara exakta namnträffar: "Nations" ska inte bli första bästa lag.
       const wanted = teamNameCandidates(clean).map(normalizeTeamName);
-      const hit = teams.find((t) =>
-        wanted.includes(normalizeTeamName(t.team.name)),
-      );
-      if (hit?.team.logo) {
+      const hit = teams.find((t) => wanted.includes(normalizeTeamName(t.name)));
+      if (hit?.logo) {
         discoverMisses.delete(key);
         rows.push({
-          id: hit.team.id,
+          id: hit.id,
           sport,
-          name: hit.team.name,
-          logo_url: hit.team.logo,
+          name: hit.name,
+          logo_url: hit.logo,
         });
       } else {
         discoverMisses.set(key, now + DISCOVER_MISS_TTL_MS);
