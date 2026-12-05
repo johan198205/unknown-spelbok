@@ -5,6 +5,7 @@ import {
   nhlTeamLogo,
   normalizeTeamName,
   parseMatchSides,
+  stripTrailingMarket,
   teamLogoUrl,
   teamNameCandidates,
 } from "@/lib/logos";
@@ -36,7 +37,8 @@ export async function resolveLeagues(supabase: AnyClient, names: string[]) {
   const add = (name: string, hit: LeagueHit) => {
     const key = normalizeTeamName(name);
     const list = byName.get(key) ?? [];
-    if (!list.some((h) => h.sport === hit.sport && h.id === hit.id)) list.push(hit);
+    if (!list.some((h) => h.sport === hit.sport && h.id === hit.id))
+      list.push(hit);
     byName.set(key, list);
   };
 
@@ -102,15 +104,14 @@ export async function resolveLeagues(supabase: AnyClient, names: string[]) {
 }
 
 /** Ligaloggor för spel utan kopplad match som saknar sparad logga. */
-async function attachLeagueLogos<T extends Bet>(
-  supabase: AnyClient,
-  bets: T[]
-): Promise<T[]> {
+type LeagueLookup = Awaited<ReturnType<typeof resolveLeagues>>;
+
+function attachLeagueLogos<T extends Bet>(
+  bets: T[],
+  lookup: LeagueLookup,
+): T[] {
   const needs = (bet: T) =>
     !bet.fixtures && !bet.league_logo && bet.league_id == null && !!bet.league;
-  const names = [...new Set(bets.filter(needs).map((b) => b.league as string))];
-  if (!names.length) return bets;
-  const lookup = await resolveLeagues(supabase, names);
   return bets.map((bet) => {
     if (!needs(bet)) return bet;
     const hit = lookup(bet.league, bet.sport);
@@ -121,9 +122,41 @@ async function attachLeagueLogos<T extends Bet>(
 /** Lag- och ligaloggor för spel utan kopplad match. */
 export async function attachManualLogos<T extends Bet>(
   supabase: AnyClient,
-  bets: T[]
+  bets: T[],
 ): Promise<T[]> {
-  return attachTeamLogos(supabase, await attachLeagueLogos(supabase, bets));
+  const leagueNames = [
+    ...new Set(
+      bets
+        .filter((b) => !b.fixtures && b.league)
+        .map((b) => b.league as string),
+    ),
+  ];
+  const leagues = await resolveLeagues(supabase, leagueNames);
+  return attachTeamLogos(supabase, attachLeagueLogos(bets, leagues), leagues);
+}
+
+/** Kortare namn än så ("Roma") gissas inte, där blir för många nära träffar. */
+const FUZZY_MIN_LENGTH = 6;
+const FUZZY_MAX_DISTANCE = 2;
+/** Tak för antalet uppslag per sidvisning. */
+const FUZZY_MAX_NAMES = 20;
+
+/** Antal tecken som måste läggas till, tas bort eller bytas (Levenshtein). */
+function editDistance(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > FUZZY_MAX_DISTANCE) return Infinity;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(
+        prev[j] + 1,
+        row[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    prev = row;
+  }
+  return prev[b.length];
 }
 
 /**
@@ -135,7 +168,8 @@ export async function attachManualLogos<T extends Bet>(
  */
 async function attachTeamLogos<T extends Bet>(
   supabase: AnyClient,
-  bets: T[]
+  bets: T[],
+  leagues: LeagueLookup,
 ): Promise<T[]> {
   const manual = bets.filter((b) => !b.fixtures);
   if (!manual.length) return bets;
@@ -178,8 +212,8 @@ async function attachTeamLogos<T extends Bet>(
   const missing = list.filter(
     (name) =>
       ![...byName.keys()].some((key) =>
-        key.endsWith(`:${normalizeTeamName(name)}`)
-      )
+        key.endsWith(`:${normalizeTeamName(name)}`),
+      ),
   );
   for (let i = 0; i < missing.length; i += 100) {
     const chunk = missing.slice(i, i + 100);
@@ -199,7 +233,7 @@ async function attachTeamLogos<T extends Bet>(
       sport: string,
       name: string,
       logo: string | null,
-      teamId: number | null
+      teamId: number | null,
     ) => {
       const key = `${sport}:${normalizeTeamName(name)}`;
       if (byName.has(key)) return;
@@ -224,18 +258,62 @@ async function attachTeamLogos<T extends Bet>(
     }
   }
 
-  const lookup = (name: string, bet: Bet) => {
-    const nhl = nhlTeamLogo(name, bet);
-    if (nhl) return nhl;
-    // Samma lagnamn kan finnas i flera sporter (Djurgården) — sporten avgör.
-    const sport =
-      findSport(bet.sport)?.slug ?? leagueByName(bet.league)?.sport ?? "football";
+  // Samma lagnamn kan finnas i flera sporter (Djurgården) — sporten avgör.
+  // Saknas sporten avgör ligan, så att Barcelona i Liga ACB blir basketlaget.
+  const sportOf = (bet: Bet) =>
+    findSport(bet.sport)?.slug ?? leagues(bet.league)?.sport ?? "football";
+  const exact = (name: string, sport: string) => {
     for (const candidate of teamNameCandidates(name)) {
       const hit = byName.get(`${sport}:${normalizeTeamName(candidate)}`);
       if (hit) return hit.logo;
     }
     return null;
   };
+
+  // Felstavningar ("Machester United"): lag med samma början i katalogen
+  // jämförs bokstav för bokstav, och ett nära nog namn räknas som träff.
+  const unresolved = new Map<string, { name: string; sport: string }>();
+  for (const bet of manual) {
+    const sides = parseMatchSides(bet.match);
+    if (!sides) continue;
+    const sport = sportOf(bet);
+    for (const name of [sides.home, sides.away]) {
+      if (nhlTeamLogo(name, bet) || exact(name, sport)) continue;
+      if (normalizeTeamName(name).length < FUZZY_MIN_LENGTH) continue;
+      unresolved.set(`${sport}:${normalizeTeamName(name)}`, { name, sport });
+    }
+  }
+  await Promise.all(
+    [...unresolved.entries()]
+      .slice(0, FUZZY_MAX_NAMES)
+      .map(async ([key, { name, sport }]) => {
+        const norm = normalizeTeamName(stripTrailingMarket(name));
+        const { data } = await supabase
+          .from("teams")
+          .select("name, logo_url")
+          .eq("sport", sport)
+          .ilike("name", `${name.trim().slice(0, 3)}%`)
+          .not("logo_url", "is", null)
+          .limit(300);
+        let best: { logo: string; distance: number } | null = null;
+        for (const row of (data || []) as Array<{
+          name: string;
+          logo_url: string;
+        }>) {
+          const distance = editDistance(norm, normalizeTeamName(row.name));
+          if (
+            distance <= FUZZY_MAX_DISTANCE &&
+            (!best || distance < best.distance)
+          ) {
+            best = { logo: row.logo_url, distance };
+          }
+        }
+        if (best) byName.set(key, { logo: best.logo, sport });
+      }),
+  );
+
+  const lookup = (name: string, bet: Bet) =>
+    nhlTeamLogo(name, bet) ?? exact(name, sportOf(bet));
 
   return bets.map((bet) => {
     if (bet.fixtures) return bet;

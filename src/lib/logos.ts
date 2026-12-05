@@ -5,7 +5,10 @@ function isHockey(sport?: string | null) {
 }
 
 /** Mappen på media.api-sports.io. MMA har fighters i stället för lag. */
-function mediaPath(sport: string | null | undefined, kind: "teams" | "leagues") {
+function mediaPath(
+  sport: string | null | undefined,
+  kind: "teams" | "leagues",
+) {
   const def = sportDef(sport);
   if (def.slug === "mma" && kind === "teams") return "mma/fighters";
   return `${def.media}/${kind}`;
@@ -15,7 +18,7 @@ function mediaPath(sport: string | null | undefined, kind: "teams" | "leagues") 
 export function teamLogoUrl(
   logo: string | null | undefined,
   teamId: number | null | undefined,
-  sport?: string | null
+  sport?: string | null,
 ) {
   if (logo) return logo;
   if (teamId == null) return null;
@@ -26,7 +29,7 @@ export function teamLogoUrl(
 export function leagueLogoUrl(
   logo: string | null | undefined,
   leagueId: number | null | undefined,
-  sport?: string | null
+  sport?: string | null,
 ) {
   if (logo) return logo;
   // MMA har inga ligor (id 0) — ingen logga hellre än en trasig.
@@ -72,7 +75,7 @@ export function betLeagueLogo(bet: {
     leagueLogoUrl(
       bet.league_logo ?? bet.fixtures?.league_logo,
       bet.league_id ?? bet.fixtures?.league_id,
-      bet.sport ?? bet.fixtures?.sport
+      bet.sport ?? bet.fixtures?.sport,
     ) ?? leagueLogoByName(bet.league)
   );
 }
@@ -121,7 +124,10 @@ function normName(value: string | null | undefined) {
 }
 
 /** Liganamn (normaliserat) → [sport, api-sports-id]. */
-const LEAGUE_BY_NAME: Record<string, [sport: "hockey" | "football", id: number]> = {
+const LEAGUE_BY_NAME: Record<
+  string,
+  [sport: "hockey" | "football", id: number]
+> = {
   nhl: ["hockey", 57],
   "national hockey league": ["hockey", 57],
   shl: ["hockey", 47],
@@ -210,22 +216,23 @@ const NHL_TEAMS: Array<[code: string, names: string[]]> = [
 ];
 
 const NHL_BY_NAME = new Map(
-  NHL_TEAMS.flatMap(([code, names]) => names.map((n) => [n, code] as const))
+  NHL_TEAMS.flatMap(([code, names]) => names.map((n) => [n, code] as const)),
 );
 
 /** NHL-lagets logga, bara när spelet gäller hockey eller NHL. */
 export function nhlTeamLogo(
   name: string | null | undefined,
-  context: { sport?: string | null; league?: string | null }
+  context: { sport?: string | null; league?: string | null },
 ) {
   const league = leagueByName(context.league);
-  const hockey =
-    isHockey(context.sport) || league?.sport === "hockey";
+  const hockey = isHockey(context.sport) || league?.sport === "hockey";
   if (!hockey) return null;
   // Ett SHL-spel med "Rangers" ska inte få New York Rangers logga.
   if (league && league.leagueId !== 57) return null;
   const code = NHL_BY_NAME.get(normName(name));
-  return code ? `https://assets.nhle.com/logos/nhl/svg/${code}_light.svg` : null;
+  return code
+    ? `https://assets.nhle.com/logos/nhl/svg/${code}_light.svg`
+    : null;
 }
 
 export { normName as normalizeTeamName };
@@ -248,10 +255,10 @@ const TEAM_ALIASES: Record<string, string[]> = {
   "west ham united": ["West Ham"],
   "brighton hove albion": ["Brighton"],
   "brighton and hove albion": ["Brighton"],
-  "wolverhampton": ["Wolves"],
+  wolverhampton: ["Wolves"],
   "wolverhampton wanderers": ["Wolves"],
   "nottm forest": ["Nottingham Forest"],
-  "nottingham": ["Nottingham Forest"],
+  nottingham: ["Nottingham Forest"],
   "leeds united": ["Leeds"],
   "leicester city": ["Leicester"],
   "ipswich town": ["Ipswich"],
@@ -265,12 +272,12 @@ const TEAM_ALIASES: Record<string, string[]> = {
   milan: ["AC Milan"],
   inter: ["Inter"],
   "inter milan": ["Inter"],
-  "internazionale": ["Inter"],
+  internazionale: ["Inter"],
   juve: ["Juventus"],
   napoli: ["Napoli"],
   "atl madrid": ["Atletico Madrid"],
   "atl. madrid": ["Atletico Madrid"],
-  "atletico": ["Atletico Madrid"],
+  atletico: ["Atletico Madrid"],
   "atletico de madrid": ["Atletico Madrid"],
   barca: ["Barcelona"],
   "fc barcelona": ["Barcelona"],
@@ -311,14 +318,41 @@ const TEAM_ALIASES: Record<string, string[]> = {
 };
 
 /** Klubbförkortningar som katalogen ibland har med och ibland inte. */
-const CLUB_AFFIXES = /^(?:fc|afc|cf|sc|ac|if|ff|bk|ik|aif|sk)\s+|\s+(?:fc|afc|cf|sc|if|ff|bk|ik|aif|sk)$/i;
+const CLUB_AFFIXES =
+  /^(?:fc|afc|cf|sc|ac|if|ff|bk|ik|aif|sk)\s+|\s+(?:fc|afc|cf|sc|if|ff|bk|ik|aif|sk)$/i;
+
+/**
+ * Spelet hamnar ibland efter bortalaget i versaler: "Denmark ÖVER",
+ * "Golden State Warriors STEPHEN CURRY ÖVER 28.5". Svansen av versalord tas
+ * bort när den innehåller ett ord på minst fyra bokstäver eller en siffra, så
+ * att korta klubbförkortningar (Malmö FF, AIK) och lag i versaler står kvar.
+ */
+export function stripTrailingMarket(name: string) {
+  const words = name.trim().split(/\s+/);
+  let cut = words.length;
+  while (cut > 0 && isMarketWord(words[cut - 1])) cut--;
+  const tail = words.slice(cut);
+  const head = words.slice(0, cut).join(" ");
+  if (!tail.length || !/\p{Ll}/u.test(head)) return name.trim();
+  if (
+    !tail.some((w) => /\d/.test(w) || w.replace(/[^\p{L}]/gu, "").length >= 4)
+  ) {
+    return name.trim();
+  }
+  return head;
+}
+
+function isMarketWord(word: string) {
+  // Versaler, siffror och tecken som 28.5, +1, (OT) — inga gemener.
+  return !/\p{Ll}/u.test(word) && /[\p{Lu}\d]/u.test(word);
+}
 
 /**
  * Namnen ett lag kan heta i lagkatalogen: som skrivet, via smeknamn och med
  * eller utan FC och liknande. Första träffen i katalogen vinner.
  */
 export function teamNameCandidates(name: string) {
-  const trimmed = name.trim();
+  const trimmed = stripTrailingMarket(name);
   const norm = normName(trimmed);
   const out = new Set<string>([trimmed]);
   for (const alias of TEAM_ALIASES[norm] ?? []) out.add(alias);
