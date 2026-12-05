@@ -8,7 +8,6 @@ import {
   parseMatchSides,
   sportFromLogo,
   stripTrailingMarket,
-  teamLogoUrl,
   teamNameCandidates,
 } from "@/lib/logos";
 import { after } from "next/server";
@@ -283,15 +282,20 @@ async function attachTeamLogos<T extends Bet>(
   const byName = new Map<string, { logo: string; sport: string }>();
   // I omgångar så att långa spelböcker inte spräcker URL-längden.
   const list = [...names];
-  const rows: unknown[] = [];
-  for (let i = 0; i < list.length; i += 150) {
-    const { data } = await supabase
-      .from("teams")
-      .select("name, sport, logo_url")
-      .in("name", list.slice(i, i + 150))
-      .not("logo_url", "is", null);
-    rows.push(...(data || []));
-  }
+  const chunks: string[][] = [];
+  for (let i = 0; i < list.length; i += 150) chunks.push(list.slice(i, i + 150));
+  const rows = (
+    await Promise.all(
+      chunks.map((chunk) =>
+        supabase
+          .from("teams")
+          .select("name, sport, logo_url")
+          .in("name", chunk)
+          .not("logo_url", "is", null)
+          .then(({ data }) => data || [])
+      )
+    )
+  ).flat();
   for (const row of rows as Array<{
     name: string;
     sport: string;
@@ -301,57 +305,6 @@ async function attachTeamLogos<T extends Bet>(
       logo: row.logo_url,
       sport: row.sport,
     });
-  }
-
-  // Lagkatalogen fylls bara av fotbollssynken. Hockey, basket m.fl. har sina
-  // lag och loggor bara i matchtabellen, så namn som saknas slås upp där.
-  const missing = list.filter(
-    (name) =>
-      ![...byName.keys()].some((key) =>
-        key.endsWith(`:${normalizeTeamName(name)}`),
-      ),
-  );
-  for (let i = 0; i < missing.length; i += 100) {
-    const chunk = missing.slice(i, i + 100);
-    const [home, away] = await Promise.all([
-      supabase
-        .from("fixtures")
-        .select("sport, home_name, home_logo, home_team_id")
-        .in("home_name", chunk)
-        .limit(500),
-      supabase
-        .from("fixtures")
-        .select("sport, away_name, away_logo, away_team_id")
-        .in("away_name", chunk)
-        .limit(500),
-    ]);
-    const add = (
-      sport: string,
-      name: string | null,
-      logo: string | null,
-      teamId: number | null,
-    ) => {
-      const key = `${sport}:${normalizeTeamName(name)}`;
-      if (byName.has(key)) return;
-      const url = teamLogoUrl(logo, teamId, sport);
-      if (url) byName.set(key, { logo: url, sport });
-    };
-    for (const row of (home.data || []) as Array<{
-      sport: string;
-      home_name: string | null;
-      home_logo: string | null;
-      home_team_id: number | null;
-    }>) {
-      add(sportDef(row.sport).slug, row.home_name, row.home_logo, row.home_team_id);
-    }
-    for (const row of (away.data || []) as Array<{
-      sport: string;
-      away_name: string | null;
-      away_logo: string | null;
-      away_team_id: number | null;
-    }>) {
-      add(sportDef(row.sport).slug, row.away_name, row.away_logo, row.away_team_id);
-    }
   }
 
   // Samma lagnamn kan finnas i flera sporter (Djurgården) — sporten avgör.
