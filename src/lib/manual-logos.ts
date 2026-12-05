@@ -330,9 +330,12 @@ async function attachTeamLogos<T extends Bet>(
   }
 
   // Samma lagnamn kan finnas i flera sporter (Djurgården) — sporten avgör.
-  // Saknas sporten avgör ligan, så att Barcelona i Liga ACB blir basketlaget.
+  // En känd liga avgör sporten. Manuella spel står ofta som fotboll även när
+  // ligan är NBA; finns ligan i spelets egen sport väljs den (resolveLeagues).
   const sportOf = (bet: Bet) =>
-    findSport(bet.sport)?.slug ?? leagues(bet.league)?.sport ?? "football";
+    leagues(bet.league, bet.sport)?.sport ??
+    findSport(bet.sport)?.slug ??
+    "football";
   const exact = (name: string, sport: string) => {
     for (const candidate of teamNameCandidates(name)) {
       const hit = byName.get(`${sport}:${normalizeTeamName(candidate)}`);
