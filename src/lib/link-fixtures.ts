@@ -37,8 +37,8 @@ export type LinkableBet = {
 
 type FixtureRow = {
   fixture_id: number;
-  home_team: string;
-  away_team: string;
+  home_name: string | null;
+  away_name: string | null;
   kickoff: string;
 };
 
@@ -65,8 +65,9 @@ function containsWords(a: string, b: string) {
   return short.split(" ").every((w) => words.has(w));
 }
 
-function sameTeam(betName: string, fixtureName: string) {
+function sameTeam(betName: string, fixtureName: string | null) {
   const target = normalizeTeamName(fixtureName);
+  if (!target) return false;
   return teamNameCandidates(betName).some((candidate) => {
     const name = normalizeTeamName(candidate);
     if (!name) return false;
@@ -81,8 +82,9 @@ function sameTeam(betName: string, fixtureName: string) {
   });
 }
 
-function exactTeam(betName: string, fixtureName: string) {
+function exactTeam(betName: string, fixtureName: string | null) {
   const target = normalizeTeamName(fixtureName);
+  if (!target) return false;
   return teamNameCandidates(betName).some(
     (c) => normalizeTeamName(c) === target
   );
@@ -100,14 +102,14 @@ function findFixture(
   const away = stripTrailingMarket(sides.away);
   const hits = fixtures.filter(
     (f) =>
-      (sameTeam(home, f.home_team) && sameTeam(away, f.away_team)) ||
-      (sameTeam(home, f.away_team) && sameTeam(away, f.home_team))
+      (sameTeam(home, f.home_name) && sameTeam(away, f.away_name)) ||
+      (sameTeam(home, f.away_name) && sameTeam(away, f.home_name))
   );
   if (hits.length <= 1) return hits[0] ?? null;
   const exact = hits.filter(
     (f) =>
-      (exactTeam(home, f.home_team) && exactTeam(away, f.away_team)) ||
-      (exactTeam(home, f.away_team) && exactTeam(away, f.home_team))
+      (exactTeam(home, f.home_name) && exactTeam(away, f.away_name)) ||
+      (exactTeam(home, f.away_name) && exactTeam(away, f.home_name))
   );
   return exact.length === 1 ? exact[0] : null;
 }
@@ -139,11 +141,11 @@ async function candidateFixtures(
   );
   if (!words.length) return [];
   const filter = words
-    .flatMap((w) => [`home_team.ilike.%${w}%`, `away_team.ilike.%${w}%`])
+    .flatMap((w) => [`home_name.ilike.%${w}%`, `away_name.ilike.%${w}%`])
     .join(",");
   const { data } = await admin
     .from("fixtures")
-    .select("fixture_id, home_team, away_team, kickoff")
+    .select("fixture_id, home_name, away_name, kickoff")
     .eq("sport", sport)
     .gte("kickoff", from)
     .lt("kickoff", to)

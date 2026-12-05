@@ -47,6 +47,7 @@ function leagueNameCandidates(name: string) {
 export async function resolveLeagues(supabase: AnyClient, names: string[]) {
   const byName = new Map<string, LeagueHit[]>();
   const add = (name: string, hit: LeagueHit) => {
+      if (!name) return;
     const key = normalizeTeamName(name);
     const list = byName.get(key) ?? [];
     if (!list.some((h) => h.sport === hit.sport && h.id === hit.id))
@@ -315,18 +316,18 @@ async function attachTeamLogos<T extends Bet>(
     const [home, away] = await Promise.all([
       supabase
         .from("fixtures")
-        .select("sport, home_team, home_logo, home_team_id")
-        .in("home_team", chunk)
+        .select("sport, home_name, home_logo, home_team_id")
+        .in("home_name", chunk)
         .limit(500),
       supabase
         .from("fixtures")
-        .select("sport, away_team, away_logo, away_team_id")
-        .in("away_team", chunk)
+        .select("sport, away_name, away_logo, away_team_id")
+        .in("away_name", chunk)
         .limit(500),
     ]);
     const add = (
       sport: string,
-      name: string,
+      name: string | null,
       logo: string | null,
       teamId: number | null,
     ) => {
@@ -337,19 +338,19 @@ async function attachTeamLogos<T extends Bet>(
     };
     for (const row of (home.data || []) as Array<{
       sport: string;
-      home_team: string;
+      home_name: string | null;
       home_logo: string | null;
       home_team_id: number | null;
     }>) {
-      add(row.sport, row.home_team, row.home_logo, row.home_team_id);
+      add(row.sport, row.home_name, row.home_logo, row.home_team_id);
     }
     for (const row of (away.data || []) as Array<{
       sport: string;
-      away_team: string;
+      away_name: string | null;
       away_logo: string | null;
       away_team_id: number | null;
     }>) {
-      add(row.sport, row.away_team, row.away_logo, row.away_team_id);
+      add(row.sport, row.away_name, row.away_logo, row.away_team_id);
     }
   }
 
