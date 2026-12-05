@@ -9,7 +9,9 @@ import {
   teamLogoUrl,
   teamNameCandidates,
 } from "@/lib/logos";
-import { findSport } from "@/lib/sports";
+import { clientForSport, type ApiTeamItem } from "@/lib/apisports";
+import { findSport, isSportSlug } from "@/lib/sports";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Bet } from "@/lib/types";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -157,6 +159,75 @@ function editDistance(a: string, b: string) {
     prev = row;
   }
   return prev[b.length];
+}
+
+/** Tak för antalet api-anrop per sidvisning; resten tas vid nästa visning. */
+const DISCOVER_MAX_PER_VIEW = 8;
+const DISCOVER_MISS_TTL_MS = 24 * 60 * 60 * 1000;
+/** Lag api-sports inte hittade, per serverinstans, så de inte frågas om igen. */
+const discoverMisses = new Map<string, number>();
+
+/**
+ * Slår upp lag i api-sports (/teams?search=) och sparar träffarna i `teams`
+ * med service role. Returnerar "sport:normaliserat namn" → logga.
+ */
+async function discoverTeams(items: Array<{ name: string; sport: string }>) {
+  const out = new Map<string, string>();
+  const now = Date.now();
+  const todo = items
+    .map(({ name, sport }) => ({
+      sport,
+      clean: stripTrailingMarket(name),
+      key: `${sport}:${normalizeTeamName(name)}`,
+    }))
+    .filter(({ key }) => (discoverMisses.get(key) ?? 0) < now)
+    .slice(0, DISCOVER_MAX_PER_VIEW);
+  if (!todo.length || !process.env.SUPABASE_SERVICE_ROLE_KEY) return out;
+
+  const rows: Array<{
+    id: number;
+    sport: string;
+    name: string;
+    logo_url: string;
+  }> = [];
+  await Promise.all(
+    todo.map(async ({ sport, clean, key }) => {
+      const query = normalizeTeamName(clean);
+      if (query.length < 3 || !isSportSlug(sport)) return;
+      try {
+        const api = clientForSport(sport, { get: (k) => process.env[k] });
+        const teams = await api.get<ApiTeamItem>("/teams", { search: query });
+        const wanted = teamNameCandidates(clean).map(normalizeTeamName);
+        const hit =
+          teams.find((t) => wanted.includes(normalizeTeamName(t.team.name))) ??
+          (teams.length === 1 ? teams[0] : undefined);
+        if (hit?.team.logo) {
+          out.set(key, hit.team.logo);
+          rows.push({
+            id: hit.team.id,
+            sport,
+            name: hit.team.name,
+            logo_url: hit.team.logo,
+          });
+        } else {
+          discoverMisses.set(key, now + DISCOVER_MISS_TTL_MS);
+        }
+      } catch {
+        // Kvoten slut eller API:t nere: initialer nu, nytt försök senare.
+        discoverMisses.set(key, now + 60 * 60 * 1000);
+      }
+    }),
+  );
+
+  if (rows.length) {
+    await createAdminClient()
+      .from("teams")
+      .upsert(
+        rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })),
+        { onConflict: "id,sport" },
+      );
+  }
+  return out;
 }
 
 /**
@@ -311,6 +382,17 @@ async function attachTeamLogos<T extends Bet>(
         if (best) byName.set(key, { logo: best.logo, sport });
       }),
   );
+
+  // Sist frågas api-sports om lag som inte finns lokalt (landslag, NBA och
+  // lag i ligor som inte synkas). Träffar sparas i lagkatalogen.
+  const stillMissing = [...unresolved.entries()].filter(
+    ([key]) => !byName.has(key),
+  );
+  const discovered = await discoverTeams(stillMissing.map(([, v]) => v));
+  for (const [key] of stillMissing) {
+    const hit = discovered.get(key);
+    if (hit) byName.set(key, { logo: hit, sport: key.split(":")[0] });
+  }
 
   const lookup = (name: string, bet: Bet) =>
     nhlTeamLogo(name, bet) ?? exact(name, sportOf(bet));
