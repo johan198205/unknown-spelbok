@@ -379,12 +379,16 @@ async function attachTeamLogos<T extends Bet>(
     const sport = sportOf(bet);
     for (const name of [sides.home, sides.away]) {
       if (nhlTeamLogo(name, bet) || exact(name, sport)) continue;
-      if (normalizeTeamName(name).length < FUZZY_MIN_LENGTH) continue;
       unresolved.set(`${sport}:${normalizeTeamName(name)}`, { name, sport });
     }
   }
   await Promise.all(
     [...unresolved.entries()]
+      .filter(
+        ([, { name }]) =>
+          normalizeTeamName(stripTrailingMarket(name)).length >=
+          FUZZY_MIN_LENGTH,
+      )
       .slice(0, FUZZY_MAX_NAMES)
       .map(async ([key, { name, sport }]) => {
         const norm = normalizeTeamName(stripTrailingMarket(name));
