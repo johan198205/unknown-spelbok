@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { normalizeRows } from "@/lib/import/normalize";
 import { rateLimit } from "@/lib/import/rate-limit";
@@ -10,6 +10,7 @@ import {
 import type { ImportCommitResponse } from "@/lib/import/types";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/texts/server";
+import { linkBetsToFixtures } from "@/lib/link-fixtures";
 import { resolveLeagues } from "@/lib/manual-logos";
 
 export const runtime = "nodejs";
@@ -130,6 +131,7 @@ export async function POST(request: Request) {
   }
 
   let imported = 0;
+  const insertedIds: string[] = [];
   for (let i = 0; i < inserts.length; i += CHUNK) {
     const { data, error } = await supabase
       .from("bets")
@@ -159,6 +161,19 @@ export async function POST(request: Request) {
       );
     }
     imported += data?.length ?? 0;
+    insertedIds.push(...(data ?? []).map((row) => row.id as string));
+  }
+
+  // Spelen kopplas till riktiga matcher efter svaret (loggor, sport och
+  // automatisk rättning). Se link-fixtures.ts om varför det sker i efterhand.
+  if (insertedIds.length) {
+    after(async () => {
+      const { data } = await supabase
+        .from("bets")
+        .select("id, match, sport, league, league_logo, placed_at")
+        .in("id", insertedIds);
+      if (data?.length) await linkBetsToFixtures(data);
+    });
   }
 
   revalidatePath("/spelbok");

@@ -4,12 +4,15 @@ import {
   leagueLogoUrl,
   nhlTeamLogo,
   normalizeTeamName,
+  editDistance,
   parseMatchSides,
+  sportFromLogo,
   stripTrailingMarket,
   teamLogoUrl,
   teamNameCandidates,
 } from "@/lib/logos";
 import { after } from "next/server";
+import { linkBetsToFixtures } from "@/lib/link-fixtures";
 import {
   clientForSport,
   PAID_REQUESTS_PER_MINUTE,
@@ -17,7 +20,7 @@ import {
   type ApiTeam,
   type ApiTeamItem,
 } from "@/lib/apisports";
-import { findSport, isSportSlug, SPORTS } from "@/lib/sports";
+import { findSport, isSportSlug } from "@/lib/sports";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Bet } from "@/lib/types";
 
@@ -149,6 +152,11 @@ export async function attachManualLogos<T extends Bet>(
     ),
   ];
   const leagues = await resolveLeagues(supabase, leagueNames);
+
+  // Spelen kopplas till riktiga matcher i bakgrunden. Därefter kommer
+  // loggorna från matchen och namnuppslaget nedan behövs inte längre.
+  const unlinked = bets.filter((b) => !b.fixtures && b.fixture_id == null);
+  if (unlinked.length) after(() => linkBetsToFixtures(unlinked));
   return attachTeamLogos(supabase, attachLeagueLogos(bets, leagues), leagues);
 }
 
@@ -157,33 +165,6 @@ const FUZZY_MIN_LENGTH = 6;
 const FUZZY_MAX_DISTANCE = 2;
 /** Tak för antalet uppslag per sidvisning. */
 const FUZZY_MAX_NAMES = 20;
-
-/** Antal tecken som måste läggas till, tas bort eller bytas (Levenshtein). */
-function editDistance(a: string, b: string) {
-  if (Math.abs(a.length - b.length) > FUZZY_MAX_DISTANCE) return Infinity;
-  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) {
-      row[j] = Math.min(
-        prev[j] + 1,
-        row[j - 1] + 1,
-        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
-    }
-    prev = row;
-  }
-  return prev[b.length];
-}
-
-/**
- * Sporten i en api-sports-logga: ".../basketball/leagues/12.png". Importen
- * sparar ligaloggan, så den visar sporten även när spelet står som fotboll.
- */
-function sportFromLogo(url: string | null | undefined) {
-  const media = url?.match(/media\.api-sports\.io\/([a-z-]+)\/leagues\//)?.[1];
-  return media ? (SPORTS.find((s) => s.media === media)?.slug ?? null) : null;
-}
 
 /** Tak för antalet api-anrop per sidvisning; resten tas vid nästa. */
 const DISCOVER_MAX_PER_VIEW = 40;
@@ -422,7 +403,11 @@ async function attachTeamLogos<T extends Bet>(
           name: string;
           logo_url: string;
         }>) {
-          const distance = editDistance(norm, normalizeTeamName(row.name));
+          const distance = editDistance(
+            norm,
+            normalizeTeamName(row.name),
+            FUZZY_MAX_DISTANCE,
+          );
           if (
             distance <= FUZZY_MAX_DISTANCE &&
             (!best || distance < best.distance)

@@ -228,7 +228,9 @@ export function SpelbokSheetView({
   }
 
   async function removeBet(bet: Bet) {
-    const kickoffIso = bet.fixtures?.kickoff;
+    // Spel som kopplats till en match i efterhand (null) får raderas som förut.
+    const kickoffIso =
+      bet.logged_before_kickoff == null ? null : bet.fixtures?.kickoff;
     if (kickoffIso) {
       const kickoff = new Date(kickoffIso).getTime();
       if (Number.isFinite(kickoff) && kickoff <= Date.now()) {

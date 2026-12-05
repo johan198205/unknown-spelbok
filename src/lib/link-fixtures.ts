@@ -1,0 +1,232 @@
+import { ensureFixturesForDate } from "@/lib/ensure-fixtures";
+import {
+  editDistance,
+  leagueByName,
+  normalizeTeamName,
+  parseMatchSides,
+  sportFromLogo,
+  stripTrailingMarket,
+  teamNameCandidates,
+} from "@/lib/logos";
+import { findSport, isSportSlug, type SportSlug } from "@/lib/sports";
+import {
+  addStockholmDays,
+  stockholmDayBounds,
+  stockholmYmd,
+} from "@/lib/stockholm";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+/**
+ * Kopplar spel utan match (importerade och manuellt inlagda) till rätt match
+ * i fixtures, utifrån sport, datum och lagnamn. Då får spelet lagens och
+ * ligans loggor, rätt sport och, om det är orättat, automatisk rättning.
+ *
+ * Kopplingen görs med UPDATE, aldrig vid INSERT: triggern som sätter
+ * logged_before_kickoff körs bara vid insert, så ett spel som kopplas i
+ * efterhand förblir overifierat (null) och kan aldrig få verifieringsbadgen.
+ */
+
+export type LinkableBet = {
+  id: string;
+  match: string;
+  sport: string | null;
+  league: string | null;
+  league_logo: string | null;
+  placed_at: string;
+};
+
+type FixtureRow = {
+  fixture_id: number;
+  home_team: string;
+  away_team: string;
+  kickoff: string;
+};
+
+/** Sport-dygn som får hämtas från api-sports per körning. */
+const MAX_DAYS_PER_RUN = 6;
+const MISS_TTL_MS = 24 * 60 * 60 * 1000;
+/** Spel som inte gick att koppla, per serverinstans, så de inte provas om direkt. */
+const misses = new Map<string, number>();
+
+function betSport(bet: LinkableBet): SportSlug {
+  const slug =
+    sportFromLogo(bet.league_logo) ??
+    findSport(bet.sport)?.slug ??
+    leagueByName(bet.league)?.sport ??
+    "football";
+  return isSportSlug(slug) ? slug : "football";
+}
+
+/** Hela ord i det kortare namnet finns i det längre: "Fenerbahce" ⊂ "Fenerbahce Istanbul". */
+function containsWords(a: string, b: string) {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  if (short.length < 4) return false;
+  const words = new Set(long.split(" "));
+  return short.split(" ").every((w) => words.has(w));
+}
+
+function sameTeam(betName: string, fixtureName: string) {
+  const target = normalizeTeamName(fixtureName);
+  return teamNameCandidates(betName).some((candidate) => {
+    const name = normalizeTeamName(candidate);
+    if (!name) return false;
+    if (name === target) return true;
+    if (
+      Math.min(name.length, target.length) >= 6 &&
+      editDistance(name, target) <= 2
+    ) {
+      return true;
+    }
+    return containsWords(name, target);
+  });
+}
+
+function exactTeam(betName: string, fixtureName: string) {
+  const target = normalizeTeamName(fixtureName);
+  return teamNameCandidates(betName).some(
+    (c) => normalizeTeamName(c) === target
+  );
+}
+
+/**
+ * Matchen för ett spel bland dygnets matcher, eller null. Lagen får stå i
+ * omvänd ordning. Flera träffar avgörs av exakta namn; annars ingen koppling.
+ */
+function findFixture(
+  sides: { home: string; away: string },
+  fixtures: FixtureRow[]
+): FixtureRow | null {
+  const home = stripTrailingMarket(sides.home);
+  const away = stripTrailingMarket(sides.away);
+  const hits = fixtures.filter(
+    (f) =>
+      (sameTeam(home, f.home_team) && sameTeam(away, f.away_team)) ||
+      (sameTeam(home, f.away_team) && sameTeam(away, f.home_team))
+  );
+  if (hits.length <= 1) return hits[0] ?? null;
+  const exact = hits.filter(
+    (f) =>
+      (exactTeam(home, f.home_team) && exactTeam(away, f.away_team)) ||
+      (exactTeam(home, f.away_team) && exactTeam(away, f.home_team))
+  );
+  return exact.length === 1 ? exact[0] : null;
+}
+
+/** Längsta ordet i lagnamnet, för en grov sökning i fixtures. */
+function searchWord(name: string) {
+  return (
+    stripTrailingMarket(name)
+      .split(/\s+/)
+      .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ""))
+      .filter((w) => w.length >= 3)
+      .sort((a, b) => b.length - a.length)[0] ?? null
+  );
+}
+
+/**
+ * Matcher i tidsfönstret där något av lagen liknar spelets lag. Räcker att
+ * ett lag träffar, så att en felstavning i det andra inte stoppar kopplingen.
+ */
+async function candidateFixtures(
+  admin: ReturnType<typeof createAdminClient>,
+  sport: SportSlug,
+  from: string,
+  to: string,
+  sides: { home: string; away: string }
+): Promise<FixtureRow[]> {
+  const words = [searchWord(sides.home), searchWord(sides.away)].filter(
+    (w): w is string => !!w
+  );
+  if (!words.length) return [];
+  const filter = words
+    .flatMap((w) => [`home_team.ilike.%${w}%`, `away_team.ilike.%${w}%`])
+    .join(",");
+  const { data } = await admin
+    .from("fixtures")
+    .select("fixture_id, home_team, away_team, kickoff")
+    .eq("sport", sport)
+    .gte("kickoff", from)
+    .lt("kickoff", to)
+    .or(filter)
+    .limit(200);
+  return (data ?? []) as FixtureRow[];
+}
+
+/**
+ * Kopplar så många av spelen som ryms i en körning. Tänkt att köras i
+ * after(), utanför sidans svarstid. Returnerar antalet kopplade spel.
+ */
+export async function linkBetsToFixtures(bets: LinkableBet[]): Promise<number> {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return 0;
+  const now = Date.now();
+
+  // Spelen grupperas per sport och dygn så att varje dygn läses en gång.
+  const groups = new Map<
+    string,
+    {
+      sport: SportSlug;
+      ymd: string;
+      bets: Array<{ id: string; home: string; away: string }>;
+    }
+  >();
+  for (const bet of bets) {
+    if ((misses.get(bet.id) ?? 0) > now) continue;
+    const sides = parseMatchSides(bet.match);
+    if (!sides) continue;
+    const sport = betSport(bet);
+    const ymd = stockholmYmd(new Date(bet.placed_at));
+    const key = `${sport}:${ymd}`;
+    const group = groups.get(key) ?? { sport, ymd, bets: [] };
+    group.bets.push({ id: bet.id, ...sides });
+    groups.set(key, group);
+  }
+  if (!groups.size) return 0;
+
+  const admin = createAdminClient();
+  let linked = 0;
+
+  for (const { sport, ymd, bets: dayBets } of [...groups.values()].slice(
+    0,
+    MAX_DAYS_PER_RUN
+  )) {
+    let pending = dayBets;
+    // Först spelets dygn. Importens datum kan vara avspark i annan tidszon
+    // eller dagen spelet lades, så grannygnen tas om matchen inte hittas.
+    for (const days of [
+      [ymd],
+      [addStockholmDays(ymd, -1), addStockholmDays(ymd, 1)],
+    ]) {
+      if (!pending.length) break;
+      try {
+        for (const day of days) await ensureFixturesForDate(day, sport);
+      } catch (err) {
+        console.error("link-fixtures: hämtning", sport, ymd, err);
+        break;
+      }
+      const from = stockholmDayBounds(addStockholmDays(ymd, -1)).from;
+      const to = stockholmDayBounds(addStockholmDays(ymd, 1)).to;
+      const left: typeof pending = [];
+      for (const bet of pending) {
+        const hit = findFixture(
+          bet,
+          await candidateFixtures(admin, sport, from, to, bet)
+        );
+        if (!hit) {
+          left.push(bet);
+          continue;
+        }
+        const { error } = await admin
+          .from("bets")
+          .update({ fixture_id: hit.fixture_id })
+          .eq("id", bet.id)
+          .is("fixture_id", null);
+        if (error)
+          console.error("link-fixtures: koppling", bet.id, error.message);
+        else linked += 1;
+      }
+      pending = left;
+    }
+    for (const bet of pending) misses.set(bet.id, now + MISS_TTL_MS);
+  }
+  return linked;
+}

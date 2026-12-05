@@ -1,4 +1,4 @@
-import { sportDef } from "@/lib/sports";
+import { SPORTS, sportDef } from "@/lib/sports";
 
 function isHockey(sport?: string | null) {
   return (sport || "").toLowerCase().includes("hockey");
@@ -98,10 +98,16 @@ export function betDisplayDate(bet: {
   return bet.fixtures?.kickoff || bet.placed_at;
 }
 
-/** True om spelet får raderas (före avspark). Saknad kickoff → tillåt (manuell match). */
+/**
+ * True om spelet får raderas (före avspark). Saknad kickoff → tillåt (manuell
+ * match). Spel som kopplats till en match i efterhand (import) har
+ * logged_before_kickoff null och får raderas som förut.
+ */
 export function canDeleteBet(bet: {
   fixtures?: { kickoff?: string | null } | null;
+  logged_before_kickoff?: boolean | null;
 }) {
+  if (bet.logged_before_kickoff == null) return true;
   const kickoffIso = bet.fixtures?.kickoff;
   if (!kickoffIso) return true;
   const kickoff = new Date(kickoffIso).getTime();
@@ -371,4 +377,31 @@ export function teamNameCandidates(name: string) {
     out.add(`FC ${trimmed}`);
   }
   return [...out];
+}
+
+/** Antal tecken som måste läggas till, tas bort eller bytas (Levenshtein). */
+export function editDistance(a: string, b: string, max = 2) {
+  if (Math.abs(a.length - b.length) > max) return Infinity;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(
+        prev[j] + 1,
+        row[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+/**
+ * Sporten i en api-sports-logga: ".../basketball/leagues/12.png". Importen
+ * sparar ligaloggan, så den visar sporten även när spelet står som fotboll.
+ */
+export function sportFromLogo(url: string | null | undefined) {
+  const media = url?.match(/media\.api-sports\.io\/([a-z-]+)\/leagues\//)?.[1];
+  return media ? (SPORTS.find((s) => s.media === media)?.slug ?? null) : null;
 }
