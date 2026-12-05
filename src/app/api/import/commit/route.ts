@@ -10,7 +10,7 @@ import {
 import type { ImportCommitResponse } from "@/lib/import/types";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/texts/server";
-import { leagueByName, leagueLogoUrl, normalizeTeamName } from "@/lib/logos";
+import { resolveLeagues } from "@/lib/manual-logos";
 
 export const runtime = "nodejs";
 
@@ -82,47 +82,21 @@ export async function POST(request: Request) {
     t,
   });
 
-  // Ligan slås upp på namnet så att ligaloggan följer med importen:
-  // först bland ligorna appen synkar, sedan i den fasta namnlistan.
-  const leagueNames = [
+  // Ligan slås upp på namnet så att ligaloggan följer med importen.
+  const resolveLeague = await resolveLeagues(supabase, [
     ...new Set(
       rows
         .map((row) => row.bet.league)
         .filter((name): name is string => !!name)
     ),
-  ];
-  const leagueIndex = new Map<string, { id: number; logo: string | null }>();
-  if (leagueNames.length) {
-    const { data: active } = await supabase
-      .from("active_leagues")
-      .select("league_id, name, sport, logo_url")
-      .in("name", leagueNames);
-    for (const row of active || []) {
-      leagueIndex.set(normalizeTeamName(row.name), {
-        id: row.league_id,
-        logo: leagueLogoUrl(row.logo_url, row.league_id, row.sport),
-      });
-    }
-  }
-  const resolveLeague = (name: string | null | undefined) => {
-    if (!name) return null;
-    const hit = leagueIndex.get(normalizeTeamName(name));
-    if (hit) return hit;
-    const fixed = leagueByName(name);
-    return fixed
-      ? {
-          id: fixed.leagueId,
-          logo: leagueLogoUrl(null, fixed.leagueId, fixed.sport),
-        }
-      : null;
-  };
+  ]);
 
   const now = new Date().toISOString();
   const inserts = rows
     .filter((row) => row.valid && selected.has(row.bet.external_id))
     .map(({ bet, bookmaker_id }) => {
       const settled = bet.result !== "pending";
-      const league = resolveLeague(bet.league);
+      const league = resolveLeague(bet.league, bet.sport);
       return {
         sheet_id: sheet.id,
         user_id: user.id,
