@@ -17,7 +17,7 @@ import {
   type ApiTeam,
   type ApiTeamItem,
 } from "@/lib/apisports";
-import { findSport, isSportSlug } from "@/lib/sports";
+import { findSport, isSportSlug, SPORTS } from "@/lib/sports";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Bet } from "@/lib/types";
 
@@ -174,6 +174,15 @@ function editDistance(a: string, b: string) {
     prev = row;
   }
   return prev[b.length];
+}
+
+/**
+ * Sporten i en api-sports-logga: ".../basketball/leagues/12.png". Importen
+ * sparar ligaloggan, så den visar sporten även när spelet står som fotboll.
+ */
+function sportFromLogo(url: string | null | undefined) {
+  const media = url?.match(/media\.api-sports\.io\/([a-z-]+)\/leagues\//)?.[1];
+  return media ? (SPORTS.find((s) => s.media === media)?.slug ?? null) : null;
 }
 
 /** Tak för antalet api-anrop per sidvisning; resten tas vid nästa. */
@@ -361,6 +370,7 @@ async function attachTeamLogos<T extends Bet>(
   // En känd liga avgör sporten. Manuella spel står ofta som fotboll även när
   // ligan är NBA; finns ligan i spelets egen sport väljs den (resolveLeagues).
   const sportOf = (bet: Bet) =>
+    sportFromLogo(bet.league_logo) ??
     leagues(bet.league, bet.sport)?.sport ??
     findSport(bet.sport)?.slug ??
     "football";
