@@ -1,3 +1,4 @@
+import { findSport } from "@/lib/sports";
 import { createHash } from "node:crypto";
 import { fieldToHeader } from "@/lib/import/detect-columns";
 import {
@@ -121,6 +122,8 @@ export function parseImportDate(raw: string | undefined): string | null {
 export function normalizeSport(raw: string | undefined): string | null {
   const value = (raw || "").trim().toLowerCase();
   if (!value) return null;
+  const known = findSport(value);
+  if (known) return known.slug;
   if (value.includes("hockey")) return "hockey";
   if (
     value.includes("fotboll") ||

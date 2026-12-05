@@ -1,6 +1,7 @@
 import { ensureFixturesForDate } from "@/lib/ensure-fixtures";
 import {
   editDistance,
+  GUESS_SPORTS,
   leagueByName,
   normalizeTeamName,
   parseMatchSides,
@@ -40,6 +41,7 @@ type FixtureRow = {
   home_name: string | null;
   away_name: string | null;
   kickoff: string;
+  sport: string;
 };
 
 /** Sport-dygn som får hämtas från api-sports per körning. */
@@ -48,13 +50,14 @@ const MISS_TTL_MS = 24 * 60 * 60 * 1000;
 /** Spel som inte gick att koppla, per serverinstans, så de inte provas om direkt. */
 const misses = new Map<string, number>();
 
-function betSport(bet: LinkableBet): SportSlug {
+/** Spelets sport, eller null när den är okänd ("Annat") — då får lagen avgöra. */
+function betSport(bet: LinkableBet): SportSlug | null {
   const slug =
     sportFromLogo(bet.league_logo) ??
     findSport(bet.sport)?.slug ??
     leagueByName(bet.league)?.sport ??
-    "football";
-  return isSportSlug(slug) ? slug : "football";
+    null;
+  return slug && isSportSlug(slug) ? slug : null;
 }
 
 /** Hela ord i det kortare namnet finns i det längre: "Fenerbahce" ⊂ "Fenerbahce Istanbul". */
@@ -131,7 +134,7 @@ function searchWord(name: string) {
  */
 async function candidateFixtures(
   admin: ReturnType<typeof createAdminClient>,
-  sport: SportSlug,
+  sports: readonly SportSlug[],
   from: string,
   to: string,
   sides: { home: string; away: string }
@@ -145,9 +148,12 @@ async function candidateFixtures(
     .join(",");
   const { data } = await admin
     .from("fixtures")
-    .select("fixture_id, home_name, away_name, kickoff")
+    .select("fixture_id, home_name, away_name, kickoff, sport")
     // fixtures.sport lagras som UI-etikett ("Fotboll"), inte som slug.
-    .eq("sport", sportDef(sport).label)
+    .in(
+      "sport",
+      sports.map((s) => sportDef(s).label)
+    )
     .gte("kickoff", from)
     .lt("kickoff", to)
     .or(filter)
@@ -167,7 +173,7 @@ export async function linkBetsToFixtures(bets: LinkableBet[]): Promise<number> {
   const groups = new Map<
     string,
     {
-      sport: SportSlug;
+      sport: SportSlug | null;
       ymd: string;
       bets: Array<{ id: string; home: string; away: string }>;
     }
@@ -178,7 +184,7 @@ export async function linkBetsToFixtures(bets: LinkableBet[]): Promise<number> {
     if (!sides) continue;
     const sport = betSport(bet);
     const ymd = stockholmYmd(new Date(bet.placed_at));
-    const key = `${sport}:${ymd}`;
+    const key = `${sport ?? "any"}:${ymd}`;
     const group = groups.get(key) ?? { sport, ymd, bets: [] };
     group.bets.push({ id: bet.id, ...sides });
     groups.set(key, group);
@@ -193,6 +199,8 @@ export async function linkBetsToFixtures(bets: LinkableBet[]): Promise<number> {
     MAX_DAYS_PER_RUN
   )) {
     let pending = dayBets;
+    // Okänd sport: dygnet hämtas i fotboll, hockey och basket.
+    const sports: readonly SportSlug[] = sport ? [sport] : GUESS_SPORTS;
     // Först spelets dygn. Importens datum kan vara avspark i annan tidszon
     // eller dagen spelet lades, så grannygnen tas om matchen inte hittas.
     for (const days of [
@@ -201,7 +209,9 @@ export async function linkBetsToFixtures(bets: LinkableBet[]): Promise<number> {
     ]) {
       if (!pending.length) break;
       try {
-        for (const day of days) await ensureFixturesForDate(day, sport);
+        for (const day of days) {
+          for (const s of sports) await ensureFixturesForDate(day, s);
+        }
       } catch (err) {
         console.error("link-fixtures: hämtning", sport, ymd, err);
         break;
@@ -212,7 +222,7 @@ export async function linkBetsToFixtures(bets: LinkableBet[]): Promise<number> {
       for (const bet of pending) {
         const hit = findFixture(
           bet,
-          await candidateFixtures(admin, sport, from, to, bet)
+          await candidateFixtures(admin, sports, from, to, bet)
         );
         if (!hit) {
           left.push(bet);
@@ -220,7 +230,12 @@ export async function linkBetsToFixtures(bets: LinkableBet[]): Promise<number> {
         }
         const { error } = await admin
           .from("bets")
-          .update({ fixture_id: hit.fixture_id })
+          // Okänd sport får matchens sport, så statistik och filter stämmer.
+          .update(
+            sport
+              ? { fixture_id: hit.fixture_id }
+              : { fixture_id: hit.fixture_id, sport: sportDef(hit.sport).slug }
+          )
           .eq("id", bet.id)
           .is("fixture_id", null);
         if (error)
@@ -231,7 +246,7 @@ export async function linkBetsToFixtures(bets: LinkableBet[]): Promise<number> {
     }
     for (const bet of pending) misses.set(bet.id, now + MISS_TTL_MS);
     console.info(
-      `link-fixtures: ${sport} ${ymd} kopplade ${dayBets.length - pending.length} av ${dayBets.length}`
+      `link-fixtures: ${sport ?? "okänd sport"} ${ymd} kopplade ${dayBets.length - pending.length} av ${dayBets.length}`
     );
   }
   return linked;

@@ -327,7 +327,53 @@ const TEAM_ALIASES: Record<string, string[]> = {
   hacken: ["BK Hacken"],
   elfsborg: ["IF Elfsborg"],
   mjallby: ["Mjallby AIF"],
+  // KHL och andra kortnamn
+  loko: ["Lokomotiv Yaroslavl"],
+  traktor: ["Traktor Chelyabinsk"],
+  ska: ["SKA St. Petersburg"],
+  cska: ["CSKA Moscow"],
+  // Landslag på svenska → api-sports engelska namn
+  sverige: ["Sweden"],
+  norge: ["Norway"],
+  danmark: ["Denmark"],
+  tyskland: ["Germany"],
+  frankrike: ["France"],
+  spanien: ["Spain"],
+  italien: ["Italy"],
+  nederlanderna: ["Netherlands"],
+  holland: ["Netherlands"],
+  belgien: ["Belgium"],
+  schweiz: ["Switzerland"],
+  osterrike: ["Austria"],
+  polen: ["Poland"],
+  tjeckien: ["Czech Republic", "Czechia"],
+  slovakien: ["Slovakia"],
+  kroatien: ["Croatia"],
+  serbien: ["Serbia"],
+  slovenien: ["Slovenia"],
+  ungern: ["Hungary"],
+  rumanien: ["Romania"],
+  bulgarien: ["Bulgaria"],
+  grekland: ["Greece"],
+  turkiet: ["Turkey", "Türkiye"],
+  ukraina: ["Ukraine"],
+  ryssland: ["Russia"],
+  lettland: ["Latvia"],
+  litauen: ["Lithuania"],
+  estland: ["Estonia"],
+  skottland: ["Scotland"],
+  irland: ["Republic of Ireland", "Ireland"],
+  island: ["Iceland"],
+  kanada: ["Canada"],
+  kazakstan: ["Kazakhstan"],
+  brasilien: ["Brazil"],
+  mexiko: ["Mexico"],
+  sydkorea: ["South Korea"],
+  marocko: ["Morocco"],
 };
+
+/** Sporter som provas i tur och ordning när spelets sport är okänd ("Annat"). */
+export const GUESS_SPORTS = ["football", "hockey", "basketball"] as const;
 
 /** Klubbförkortningar som katalogen ibland har med och ibland inte. */
 const CLUB_AFFIXES =

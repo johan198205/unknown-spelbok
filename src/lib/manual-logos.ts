@@ -5,6 +5,7 @@ import {
   nhlTeamLogo,
   normalizeTeamName,
   editDistance,
+  GUESS_SPORTS,
   parseMatchSides,
   sportFromLogo,
   stripTrailingMarket,
@@ -160,6 +161,9 @@ export async function attachManualLogos<T extends Bet>(
   return attachTeamLogos(supabase, attachLeagueLogos(bets, leagues), leagues);
 }
 
+/** Nyckel för spel vars sport är okänd; lagen får avgöra (GUESS_SPORTS). */
+const ANY_SPORT = "any";
+
 /** Kortare namn än så ("Roma") gissas inte, där blir för många nära träffar. */
 const FUZZY_MIN_LENGTH = 6;
 const FUZZY_MAX_DISTANCE = 2;
@@ -201,46 +205,56 @@ async function discoverTeams(items: Array<{ name: string; sport: string }>) {
   }> = [];
   // En klient per sport, så att dess takt per minut gäller alla anrop.
   const clients = new Map<string, ApiSportsClient>();
-  for (const { sport, clean, key } of todo) {
+  for (const { sport: wantedSport, clean, key } of todo) {
     const query = normalizeTeamName(clean);
-    if (query.length < 3 || !isSportSlug(sport)) continue;
-    try {
-      let api = clients.get(sport);
-      if (!api) {
-        api = clientForSport(
-          sport,
-          { get: (k) => process.env[k] },
-          { maxPerMinute: PAID_REQUESTS_PER_MINUTE },
-        );
-        clients.set(sport, api);
+    if (query.length < 3) continue;
+    // Okänd sport: provas i fotboll, hockey och basket tills laget hittas.
+    const sports = wantedSport === ANY_SPORT ? GUESS_SPORTS : [wantedSport];
+    let found = false;
+    let failed = false;
+    for (const sport of sports) {
+      if (found || !isSportSlug(sport)) continue;
+      try {
+        let api = clients.get(sport);
+        if (!api) {
+          api = clientForSport(
+            sport,
+            { get: (k) => process.env[k] },
+            { maxPerMinute: PAID_REQUESTS_PER_MINUTE },
+          );
+          clients.set(sport, api);
+        }
+        // Fotboll svarar med { team: {…} }, hockey och basket med lagen direkt.
+        const fetchTeams = async (params: Record<string, string>) =>
+          (await api!.get<ApiTeamItem | ApiTeam>("/teams", params)).map(
+            (item) => ("team" in item ? item.team : item),
+          );
+        // Bara exakta namnträffar: "Nations" ska inte bli första bästa lag.
+        const wanted = teamNameCandidates(clean).map(normalizeTeamName);
+        const pick = (teams: ApiTeam[]) =>
+          teams.find((t) => wanted.includes(normalizeTeamName(t.name)));
+        // Fritextsökningen fungerar olika i olika sporter; exakt namn som reserv.
+        const hit =
+          pick(await fetchTeams({ search: query }).catch(() => [])) ??
+          pick(await fetchTeams({ name: clean }));
+        if (hit?.logo) {
+          found = true;
+          discoverMisses.delete(key);
+          rows.push({
+            id: hit.id,
+            sport,
+            name: hit.name,
+            logo_url: hit.logo,
+          });
+        }
+      } catch {
+        // Kvoten slut eller API:t nere: initialer nu, nytt försök senare.
+        failed = true;
+        discoverMisses.set(key, now + DISCOVER_ERROR_TTL_MS);
       }
-      // Fotboll svarar med { team: {…} }, hockey och basket med lagen direkt.
-      const fetchTeams = async (params: Record<string, string>) =>
-        (await api!.get<ApiTeamItem | ApiTeam>("/teams", params)).map((item) =>
-          "team" in item ? item.team : item,
-        );
-      // Bara exakta namnträffar: "Nations" ska inte bli första bästa lag.
-      const wanted = teamNameCandidates(clean).map(normalizeTeamName);
-      const pick = (teams: ApiTeam[]) =>
-        teams.find((t) => wanted.includes(normalizeTeamName(t.name)));
-      // Fritextsökningen fungerar olika i olika sporter; exakt namn som reserv.
-      const hit =
-        pick(await fetchTeams({ search: query }).catch(() => [])) ??
-        pick(await fetchTeams({ name: clean }));
-      if (hit?.logo) {
-        discoverMisses.delete(key);
-        rows.push({
-          id: hit.id,
-          sport,
-          name: hit.name,
-          logo_url: hit.logo,
-        });
-      } else {
-        discoverMisses.set(key, now + DISCOVER_MISS_TTL_MS);
-      }
-    } catch {
-      // Kvoten slut eller API:t nere: initialer nu, nytt försök senare.
-      discoverMisses.set(key, now + DISCOVER_ERROR_TTL_MS);
+    }
+    if (!found && !failed) {
+      discoverMisses.set(key, now + DISCOVER_MISS_TTL_MS);
     }
   }
 
@@ -283,7 +297,8 @@ async function attachTeamLogos<T extends Bet>(
   // I omgångar så att långa spelböcker inte spräcker URL-längden.
   const list = [...names];
   const chunks: string[][] = [];
-  for (let i = 0; i < list.length; i += 150) chunks.push(list.slice(i, i + 150));
+  for (let i = 0; i < list.length; i += 150)
+    chunks.push(list.slice(i, i + 150));
   const rows = (
     await Promise.all(
       chunks.map((chunk) =>
@@ -292,8 +307,8 @@ async function attachTeamLogos<T extends Bet>(
           .select("name, sport, logo_url")
           .in("name", chunk)
           .not("logo_url", "is", null)
-          .then(({ data }) => data || [])
-      )
+          .then(({ data }) => data || []),
+      ),
     )
   ).flat();
   for (const row of rows as Array<{
@@ -310,15 +325,19 @@ async function attachTeamLogos<T extends Bet>(
   // Samma lagnamn kan finnas i flera sporter (Djurgården) — sporten avgör.
   // En känd liga avgör sporten. Manuella spel står ofta som fotboll även när
   // ligan är NBA; finns ligan i spelets egen sport väljs den (resolveLeagues).
+  // Okänd sport ("Annat") blir "any": då får lagen avgöra sporten.
   const sportOf = (bet: Bet) =>
     sportFromLogo(bet.league_logo) ??
     leagues(bet.league, bet.sport)?.sport ??
     findSport(bet.sport)?.slug ??
-    "football";
+    ANY_SPORT;
   const exact = (name: string, sport: string) => {
-    for (const candidate of teamNameCandidates(name)) {
-      const hit = byName.get(`${sport}:${normalizeTeamName(candidate)}`);
-      if (hit) return hit.logo;
+    const sports = sport === ANY_SPORT ? GUESS_SPORTS : [sport];
+    for (const s of sports) {
+      for (const candidate of teamNameCandidates(name)) {
+        const hit = byName.get(`${s}:${normalizeTeamName(candidate)}`);
+        if (hit) return hit.logo;
+      }
     }
     return null;
   };
@@ -345,13 +364,12 @@ async function attachTeamLogos<T extends Bet>(
       .slice(0, FUZZY_MAX_NAMES)
       .map(async ([key, { name, sport }]) => {
         const norm = normalizeTeamName(stripTrailingMarket(name));
-        const { data } = await supabase
+        let query = supabase
           .from("teams")
           .select("name, logo_url")
-          .eq("sport", sport)
-          .ilike("name", `${name.trim().slice(0, 3)}%`)
-          .not("logo_url", "is", null)
-          .limit(300);
+          .ilike("name", `${name.trim().slice(0, 3)}%`);
+        if (sport !== ANY_SPORT) query = query.eq("sport", sport);
+        const { data } = await query.not("logo_url", "is", null).limit(300);
         let best: { logo: string; distance: number } | null = null;
         for (const row of (data || []) as Array<{
           name: string;
